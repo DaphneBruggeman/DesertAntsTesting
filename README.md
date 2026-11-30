@@ -89,3 +89,34 @@ done
 ```
 
 Ontbreekt het model, dan werkt de rest van de app gewoon; het startscherm meldt dan dat de onderwerpherkenning niet beschikbaar is. Voor de GitHub Pages-build wordt `models/` alleen meegekopieerd als de map lokaal bestaat.
+
+### Hoe de herkenning werkt
+
+1. Tijdens de opname gaat elke ~15 seconden het nieuwste stuk audio naar Voz (in dezelfde worker als de eindtranscriptie; ze wachten op elkaar). De tekst die terugkomt is een definitief segment `{ tekst, start, eind, spreker }`. De spreker is live altijd `null`: Who werkt op de hele opname.
+2. De segmenten van de laatste ~30 seconden vormen samen een venster. Er is hooguit één analyse per ~5 seconden; komt er tijdens een analyse nieuwe tekst bij, dan wordt daarna alleen het nieuwste venster geanalyseerd.
+3. Het venster en alle voorbeeldzinnen krijgen het voorvoegsel `query: ` en worden omgezet in embeddings. Per subpunt telt de hoogste cosine similarity met een van zijn voorbeeldzinnen.
+4. Een subpunt is **geraakt** als het in minstens `minVensters` vensters boven de `drempel` scoorde. Staat er een trefwoord (regex) in het venster, dan ligt de drempel voor dat subpunt `trefwoordMarge` lager.
+5. Een onderwerp is **aangeraakt** bij één geraakt subpunt en **besproken** vanaf `besprokenFractie` (2/3) van de subpunten. Een handmatig gekozen stand blijft staan totdat je zelf weer *Automatisch* kiest. Het moment waarop een onderwerp besproken werd, bepaalt (net als voorheen het vinkje) hoe de download in gesprekken wordt verdeeld.
+
+### Instellingen in `onderwerpen.json`
+
+| Instelling | Standaard | Betekenis |
+| --- | --- | --- |
+| `apparaat` | `"wasm"` | `"wasm"` (CPU) of `"auto"` (eerst WebGPU). Bij een test gaf het q8-model op WebGPU verkeerde scores; WASM was juist en snel (~50 ms per analyse). |
+| `drempel` | `0.85` | e5 geeft altijd hoge scores (bij tests 0,78–0,88). Irrelevante praat kwam tot ~0,846, relevante vanaf ~0,856. |
+| `trefwoordMarge` | `0.03` | Zoveel lager ligt de drempel bij een trefwoordhit. |
+| `minVensters` | `2` | Aantal vensters boven de drempel voordat een subpunt telt. Vensters overlappen, dus één duidelijke zin kan in twee opeenvolgende vensters voorkomen. |
+| `besprokenFractie` | `0.666` | Deel van de subpunten dat geraakt moet zijn (0,666 in plaats van 0,667, anders telt 2 van 3 niet). |
+| `vensterSeconden` | `30` | Lengte van het glijdende venster. |
+| `analyseIntervalSeconden` | `5` | Minimale tijd tussen twee analyses. |
+| `liveFragmentSeconden` | `15` | Hoeveel nieuwe audio er minstens moet zijn voordat Voz een live fragment transcribeert. |
+
+### Kalibreren en testen
+
+Open de app met `?debug=1` (bijvoorbeeld http://127.0.0.1:3000/?debug=1) en open de console van de browser (F12):
+
+* `[onderwerpen] venster 1:05–1:35` – per venster de tekst en een tabel met de score, de gebruikte drempel, of er een trefwoord was en hoeveel vensters er al boven de drempel zaten, per subpunt.
+* `onderwerpanalyse: 52 ms` – de rekentijd van een analyse (`console.time`).
+* `live-transcriptie #3 (15 s audio): 9000 ms` – hoe lang Voz over een live fragment deed. Is dat langer dan het fragment zelf, dan loopt Voz achter en wordt oudere audio overgeslagen (dat staat er dan bij).
+
+Tip: neem een stukje gesprek op waarin je bewust één onderwerp bespreekt, en kijk welke scores relevante en irrelevante subpunten krijgen. Leg de drempel daartussen. Meer en gevarieerdere voorbeeldzinnen (zoals mensen echt praten) maken het verschil groter.
