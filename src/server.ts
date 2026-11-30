@@ -795,6 +795,19 @@ const styles = [
     .question-item .question-text { grid-column: 2; }
     .transcript-panel { padding: 12px 14px; }
   }
+
+  /* Checklist met drie standen (niet besproken / aangeraakt / besproken) */
+  .topic-marker { display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid #b4b4b4; border-radius: 50%; color: #535353; font-size: 12px; font-weight: 700; line-height: 1; }
+  .topic-item.is-aangeraakt .topic-marker { border-color: #e17000; color: #9c4d00; background: #fff4e8; }
+  .topic-item.is-besproken .topic-marker { border-color: #154273; color: white; background: #154273; }
+  .topic-meta { margin: 5px 0 0; color: #353535; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .topic-state-select { min-height: 30px; padding: 4px 8px; border: 1px solid #cccccc; border-radius: 3px 8px 8px 8px; color: #111; background: white; cursor: pointer; font: 600 11.5px "Segoe UI", Arial, sans-serif; }
+  .topic-state-select:focus-visible { outline: 3px solid #8fcae7; outline-offset: 1px; }
+  .topic-item.is-aangeraakt .topic-state-select { border-color: #e17000; color: #9c4d00; background: #fff4e8; }
+  .topic-item.is-besproken .topic-state-select { border-color: #8fcae7; color: #154273; background: #8fcae7; }
+  @media (max-width: 600px) {
+    .topic-state-select { grid-column: 2; justify-self: start; }
+  }
   `,
   String.raw`
   /* Downloadscherm */
@@ -1629,7 +1642,10 @@ const browserApp = [
   "});\r",
   // Workshopscherm (na "Workshop opnemen"). Geen template literals in dit blok: het staat in String.raw.
   String.raw`
-import { createTopicTracker } from "./src/topics.js";
+import { createTopicTracker, TOPIC_STATES } from "./src/topics.js";
+
+const TOPIC_STATE_LABELS = { open: "Niet besproken", aangeraakt: "Aangeraakt", besproken: "Besproken" };
+const TOPIC_STATE_MARKERS = { open: "○", aangeraakt: "◐", besproken: "✓" };
 
 const setupTitlebar = document.querySelector("#setup-titlebar");
 const sessionTitlebar = document.querySelector("#session-titlebar");
@@ -1731,38 +1747,52 @@ function renderRoleChips() {
 function renderTopics() {
   topicList.replaceChildren();
   sessionTopics.forEach((topic, index) => {
+    const state = topicState(index);
+    const autoState = topicAutoStates[index];
+    const isManual = Boolean(topicManualStates[index]);
     const discussedAt = topicDiscussedAt[index];
-    const isDiscussed = discussedAt !== null;
     const item = document.createElement("li");
-    item.className = isDiscussed ? "topic-item is-discussed" : "topic-item";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "topic-checkbox";
-    checkbox.id = "topic-" + index;
-    checkbox.checked = isDiscussed;
-    const descriptionId = "topic-description-" + index;
-    checkbox.setAttribute("aria-describedby", descriptionId);
-    checkbox.addEventListener("change", () => {
-      topicManualStates[index] = checkbox.checked ? "besproken" : "open";
-      syncTopicDiscussedAt();
-      renderTopics();
-      document.getElementById("topic-" + index)?.focus();
-    });
+    // is-discussed blijft voor de bestaande opmaak (doorgestreepte titel).
+    item.className = "topic-item is-" + state + (state === "besproken" ? " is-discussed" : "");
+    const marker = document.createElement("span");
+    marker.className = "topic-marker";
+    marker.setAttribute("aria-hidden", "true");
+    marker.textContent = TOPIC_STATE_MARKERS[state];
     const copy = document.createElement("div");
     copy.className = "topic-copy";
     const title = document.createElement("label");
     title.className = "topic-title";
-    title.htmlFor = checkbox.id;
+    title.htmlFor = "topic-state-" + index;
     title.textContent = topic.title;
     const description = document.createElement("p");
     description.className = "topic-description";
-    description.id = descriptionId;
+    description.id = "topic-description-" + index;
     description.textContent = topic.description;
-    copy.append(title, description);
-    const badge = document.createElement("span");
-    badge.className = isDiscussed ? "topic-badge is-discussed" : "topic-badge";
-    badge.textContent = isDiscussed ? "✓ Besproken · " + formatTime(discussedAt) : "Nog te bespreken";
-    item.append(checkbox, copy, badge);
+    const meta = document.createElement("p");
+    meta.className = "topic-meta";
+    meta.id = "topic-meta-" + index;
+    const parts = [(autoState?.touchedCount ?? 0) + "/" + topic.subpoints.length + " subpunten geraakt"];
+    if (isManual) parts.push("handmatig ingesteld");
+    if (state === "besproken" && discussedAt !== null) parts.push("besproken om " + formatTime(discussedAt));
+    meta.textContent = parts.join(" · ");
+    copy.append(title, description, meta);
+    // Handmatig overschrijven. "Automatisch" laat de herkenning weer beslissen; een andere keuze
+    // blijft staan, ook als de herkenning later iets anders vindt.
+    const select = document.createElement("select");
+    select.className = "topic-state-select";
+    select.id = "topic-state-" + index;
+    select.setAttribute("aria-describedby", meta.id);
+    const options = [["auto", "Automatisch: " + TOPIC_STATE_LABELS[autoState?.auto ?? "open"]]]
+      .concat(TOPIC_STATES.map((value) => [value, TOPIC_STATE_LABELS[value]]));
+    for (const [value, label] of options) select.add(new Option(label, value));
+    select.value = topicManualStates[index] ?? "auto";
+    select.addEventListener("change", () => {
+      topicManualStates[index] = select.value === "auto" ? null : select.value;
+      syncTopicDiscussedAt();
+      renderTopics();
+      document.getElementById("topic-state-" + index)?.focus();
+    });
+    item.append(marker, copy, select);
     topicList.append(item);
   });
   const discussedCount = topicDiscussedAt.filter((value) => value !== null).length;
@@ -1775,23 +1805,31 @@ function renderTopics() {
 
 function renderQuestions() {
   questionList.replaceChildren();
-  const openTopics = sessionTopics.filter((_topic, index) => topicDiscussedAt[index] === null);
-  generateQuestionsButton.disabled = openTopics.length === 0;
-  if (!openTopics.length) {
+  // Vooraf geschreven vervolgvragen van subpunten die nog niet geraakt zijn,
+  // binnen onderwerpen die (automatisch of handmatig) nog niet besproken zijn.
+  const openQuestions = [];
+  sessionTopics.forEach((topic, index) => {
+    if (topicState(index) === "besproken") return;
+    const touched = topicAutoStates[index]?.touchedSubpoints ?? [];
+    topic.subpoints.forEach((subpoint, subIndex) => {
+      if (!touched[subIndex] && subpoint.followUp) openQuestions.push({ topic, subpoint });
+    });
+  });
+  if (!openQuestions.length) {
     const done = document.createElement("li");
     done.className = "question-empty";
     done.textContent = "Alle onderwerpen zijn besproken.";
     questionList.append(done);
     return;
   }
-  openTopics.forEach((topic) => {
+  openQuestions.forEach(({ topic, subpoint }) => {
     const item = document.createElement("li");
     item.className = "question-item";
     const title = document.createElement("strong");
     title.textContent = topic.title;
     const question = document.createElement("span");
-    question.className = questionsGenerated ? "question-text" : "question-text is-empty";
-    question.textContent = questionsGenerated ? topic.question : "Nog geen vraag gegenereerd";
+    question.className = "question-text";
+    question.textContent = subpoint.followUp;
     item.append(title, question);
     questionList.append(item);
   });
@@ -2162,14 +2200,14 @@ function sendLiveFragment() {
       if (position >= 0) samples[position] = chunk[i] / 32768;
     }
   }
-  liveJob = { id: ++liveJobId, start: (liveSampleOffset + skip) / LIVE_SAMPLE_RATE };
+  liveJob = { id: ++liveJobId, start: (liveSampleOffset + skip) / LIVE_SAMPLE_RATE, label: "live-transcriptie #" + liveJobId + " (" + Math.round(samples.length / LIVE_SAMPLE_RATE) + " s audio" + (skip ? ", " + Math.round(skip / LIVE_SAMPLE_RATE) + " s overgeslagen" : "") + ")" };
   liveSampleOffset += available;
   const worker = getTranscriberWorker();
   if (liveListenerWorker !== worker) {
     worker.addEventListener("message", onLiveTranscription);
     liveListenerWorker = worker;
   }
-  if (topicDebug) console.time("live-transcriptie " + liveJob.id);
+  if (topicDebug) console.time(liveJob.label);
   worker.postMessage({ type: "transcribe-live", id: liveJob.id, samples }, [samples.buffer]);
 }
 
@@ -2178,7 +2216,7 @@ function onLiveTranscription(event) {
   if ((message.type !== "live-result" && message.type !== "live-error") || message.id !== liveJob?.id) return;
   const job = liveJob;
   liveJob = null;
-  if (topicDebug) console.timeEnd("live-transcriptie " + job.id);
+  if (topicDebug) console.timeEnd(job.label);
   if (message.type === "live-error") {
     console.warn("[onderwerpen] live fragment niet getranscribeerd:", message.message);
     return;
