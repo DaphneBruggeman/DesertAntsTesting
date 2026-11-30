@@ -1629,6 +1629,8 @@ const browserApp = [
   "});\r",
   // Workshopscherm (na "Workshop opnemen"). Geen template literals in dit blok: het staat in String.raw.
   String.raw`
+import { createTopicTracker } from "./src/topics.js";
+
 const setupTitlebar = document.querySelector("#setup-titlebar");
 const sessionTitlebar = document.querySelector("#session-titlebar");
 const privacyBanner = document.querySelector("#privacy-banner");
@@ -1741,7 +1743,8 @@ function renderTopics() {
     const descriptionId = "topic-description-" + index;
     checkbox.setAttribute("aria-describedby", descriptionId);
     checkbox.addEventListener("change", () => {
-      topicDiscussedAt[index] = checkbox.checked ? recordingElapsedSeconds() : null;
+      topicManualStates[index] = checkbox.checked ? "besproken" : "open";
+      syncTopicDiscussedAt();
       renderTopics();
       document.getElementById("topic-" + index)?.focus();
     });
@@ -2013,6 +2016,184 @@ function cancelTranscription() {
   job.reject(TRANSCRIPTION_CANCELLED);
   return true;
 }
+
+// --- Live onderwerpherkenning ---
+// 1. Tijdens de opname gaat elke ~15 s het nieuwste stuk audio naar de transcriber-worker (Voz).
+// 2. De tekst die terugkomt is een definitief segment { tekst, start, eind, spreker } voor topics.js.
+// 3. topics.js voegt segmenten samen tot een venster van ~30 s en laat topic-worker.js dat scoren.
+// Voeg ?debug=1 aan de URL toe om per venster de scores en de rekentijd in de console te zien.
+const topicDebug = new URLSearchParams(location.search).get("debug") === "1";
+const topicModelReadyText = document.querySelector("#topic-model-ready");
+const LIVE_SAMPLE_RATE = 16000;
+let topicWorker = null;
+let resolveTopicModelReady;
+const topicModelReady = new Promise((resolve) => { resolveTopicModelReady = resolve; });
+let topicAnalyseId = 0;
+const topicAnalyseWaiting = new Map();
+let topicTracker = null;
+let topicAutoStates = [];
+let topicManualStates = [];
+let liveTimer = null;
+let liveChunkIndex = 0;
+let liveSampleOffset = 0;
+let liveJob = null;
+let liveJobId = 0;
+let liveListenerWorker = null;
+
+function setTopicModelStatus(text, isFailed) {
+  topicModelReadyText.textContent = text;
+  topicModelReadyText.classList.toggle("ready-error", Boolean(isFailed));
+}
+
+function topicModelFailed(detail) {
+  console.error("[onderwerpen] onderwerpherkenning niet beschikbaar:", detail);
+  setTopicModelStatus("⚠ Onderwerpherkenning niet beschikbaar; handmatig afvinken werkt wel", true);
+}
+
+// Bij het openen van de pagina alvast laden, zodat alles klaarstaat bij "Workshop opnemen".
+function startTopicWorker() {
+  sessionTopicsReady.then((topics) => {
+    topicWorker = new Worker(new URL("./topic-worker.js", document.baseURI), { type: "module" });
+    topicWorker.addEventListener("message", (event) => {
+      const message = event.data;
+      if (message.type === "status" && message.stage === "ready") {
+        setTopicModelStatus("✓ Onderwerpherkenning gereed");
+        if (topicDebug) console.info("[onderwerpen] model geladen op " + message.device);
+        resolveTopicModelReady();
+      } else if (message.type === "scores") {
+        topicAnalyseWaiting.get(message.id)?.resolve(message.scores);
+        topicAnalyseWaiting.delete(message.id);
+      } else if (message.type === "error") {
+        if (message.id === undefined) topicModelFailed(message.message);
+        else {
+          topicAnalyseWaiting.get(message.id)?.reject(new Error(message.message));
+          topicAnalyseWaiting.delete(message.id);
+        }
+      }
+    });
+    topicWorker.addEventListener("error", (event) => {
+      event.preventDefault();
+      topicModelFailed(event.message || "De worker is gestopt.");
+    });
+    topicWorker.postMessage({
+      type: "init",
+      device: topicSettings.apparaat ?? "wasm",
+      subpoints: topics.flatMap((topic) => topic.subpoints.map((subpoint) => ({ examples: subpoint.examples }))),
+    });
+  }).catch((error) => topicModelFailed(error instanceof Error ? error.message : String(error)));
+}
+
+async function analyseTopicWindow(text) {
+  await topicModelReady;
+  return new Promise((resolve, reject) => {
+    const id = ++topicAnalyseId;
+    topicAnalyseWaiting.set(id, { resolve, reject });
+    topicWorker.postMessage({ type: "analyse", id, text });
+  });
+}
+
+function topicState(index) {
+  return topicManualStates[index] ?? topicAutoStates[index]?.auto ?? "open";
+}
+
+// topicDiscussedAt bepaalt later hoe de download in gesprekken wordt geknipt. Automatisch besproken:
+// het einde van het venster dat de doorslag gaf. Handmatig besproken: het moment van de keuze.
+function syncTopicDiscussedAt() {
+  sessionTopics.forEach((_topic, index) => {
+    if (topicState(index) !== "besproken") topicDiscussedAt[index] = null;
+    else if (topicDiscussedAt[index] === null) {
+      const autoAt = topicManualStates[index] ? null : topicAutoStates[index]?.discussedAt;
+      topicDiscussedAt[index] = autoAt ?? recordingElapsedSeconds();
+    }
+  });
+}
+
+function onTopicStates(states) {
+  const before = JSON.stringify(topicAutoStates);
+  topicAutoStates = states;
+  if (JSON.stringify(states) === before) return;
+  syncTopicDiscussedAt();
+  renderTopics();
+}
+
+function startLiveTopics() {
+  stopLiveTopics();
+  topicAutoStates = [];
+  topicManualStates = sessionTopics.map(() => null);
+  topicTracker = createTopicTracker({
+    topics: sessionTopics,
+    settings: topicSettings,
+    analyse: analyseTopicWindow,
+    onChange: onTopicStates,
+    debug: topicDebug,
+  });
+  liveChunkIndex = 0;
+  liveSampleOffset = 0;
+  liveJob = null;
+  liveTimer = window.setInterval(sendLiveFragment, 1000);
+}
+
+// Stopt alleen het doorsturen van audio; de stand van de checklist blijft staan.
+function stopLiveFeed() {
+  window.clearInterval(liveTimer);
+  liveTimer = null;
+}
+
+function stopLiveTopics() {
+  stopLiveFeed();
+  topicTracker?.stop();
+  topicTracker = null;
+  liveJob = null;
+}
+
+// Leest nieuwe audio uit recordingChunks (de bestaande opnamebuffer), zonder die aan te passen.
+function sendLiveFragment() {
+  if (!isRecording || liveJob || !topicTracker || recordingChunks.length < liveChunkIndex) return;
+  const pending = recordingChunks.slice(liveChunkIndex);
+  const available = pending.reduce((total, chunk) => total + chunk.length, 0);
+  if (available < (topicSettings.liveFragmentSeconden ?? 15) * LIVE_SAMPLE_RATE) return;
+  liveChunkIndex += pending.length;
+  // Loopt Voz achter (trager dan realtime)? Dan alleen het laatste venster transcriberen en ouder geluid overslaan.
+  const skip = Math.max(0, available - (topicSettings.vensterSeconden ?? 30) * LIVE_SAMPLE_RATE);
+  const samples = new Float32Array(available - skip);
+  let position = -skip;
+  for (const chunk of pending) {
+    for (let i = 0; i < chunk.length; i++, position++) {
+      if (position >= 0) samples[position] = chunk[i] / 32768;
+    }
+  }
+  liveJob = { id: ++liveJobId, start: (liveSampleOffset + skip) / LIVE_SAMPLE_RATE };
+  liveSampleOffset += available;
+  const worker = getTranscriberWorker();
+  if (liveListenerWorker !== worker) {
+    worker.addEventListener("message", onLiveTranscription);
+    liveListenerWorker = worker;
+  }
+  if (topicDebug) console.time("live-transcriptie " + liveJob.id);
+  worker.postMessage({ type: "transcribe-live", id: liveJob.id, samples }, [samples.buffer]);
+}
+
+function onLiveTranscription(event) {
+  const message = event.data;
+  if ((message.type !== "live-result" && message.type !== "live-error") || message.id !== liveJob?.id) return;
+  const job = liveJob;
+  liveJob = null;
+  if (topicDebug) console.timeEnd("live-transcriptie " + job.id);
+  if (message.type === "live-error") {
+    console.warn("[onderwerpen] live fragment niet getranscribeerd:", message.message);
+    return;
+  }
+  if (!message.words.length) return;
+  const segment = {
+    tekst: message.words.map((word) => word.text).join(" "),
+    start: job.start + message.words[0].start,
+    eind: job.start + message.words[message.words.length - 1].end,
+    spreker: null,
+  };
+  topicTracker?.addSegment(segment);
+}
+
+startTopicWorker();
 
 async function submitRecording(audio) {
   setBusy(true);
@@ -2472,6 +2653,7 @@ function enterSessionView() {
   sessionDate.textContent = workshopDate.toLocaleDateString("nl-NL", { day: "2-digit", month: "2-digit", year: "numeric" });
   sessionTitle.textContent = workshopTitle;
   renderRoleChips();
+  startLiveTopics();
   renderTopics();
   sessionRecordingState.hidden = false;
   pauseButton.hidden = false;
@@ -2558,6 +2740,7 @@ function onSessionRecordingStopped() {
     isPaused = false;
   }
   recordingEndedAt = Date.now();
+  stopLiveFeed();
   updateSessionClock();
   showDownloadView();
 }
@@ -2617,6 +2800,9 @@ downloadFilesButton.addEventListener("click", () => { void downloadFiles(); });
 const deleteWorkshopButton = document.querySelector("#delete-workshop");
 
 function discardWorkshop() {
+  stopLiveTopics();
+  topicAutoStates = [];
+  topicManualStates = [];
   renderedSentences = [];
   completedText = "";
   conversations = [];
@@ -2724,6 +2910,26 @@ async function wavToSamples(blob) {
   return samples;
 }
 
+// Voz mag maar één transcriptie tegelijk doen. Live fragmenten en de eindtranscriptie wachten op elkaar.
+let vozQueue = Promise.resolve();
+function withVoz(task) {
+  const run = vozQueue.then(task, task);
+  vozQueue = run.catch(() => {});
+  return run;
+}
+
+// Live fragment (voor onderwerpherkenning tijdens de opname): alleen tekst + tijden, geen sprekers.
+// Who werkt op de hele opname; per los fragment zouden de sprekernummers niet met elkaar kloppen.
+async function transcribeLive(id, samples) {
+  try {
+    const voz = await ensureVoz();
+    const result = await withVoz(() => voz.transcribe(samples));
+    post("live-result", { id, words: result.words.map((word) => ({ text: word.text, start: word.start, end: word.end })) });
+  } catch (error) {
+    post("live-error", { id, message: errorText(error) });
+  }
+}
+
 function plainResult(result, words, speakerCount) {
   return { words, speakerCount, duration: result.duration, processingTime: result.processingTime };
 }
@@ -2733,9 +2939,9 @@ async function transcribe(id, audio, litertWasmDir) {
     post("stage", { id, stage: "loading_model" });
     const voz = await ensureVoz();
     post("stage", { id, stage: "transcribing" });
-    const result = await voz.transcribe(audio, {
+    const result = await withVoz(() => voz.transcribe(audio, {
       onProgress: (progress) => post("transcribe-progress", { id, progress }),
-    });
+    }));
     const baseWords = result.words.map((word) => ({ text: word.text, start: word.start, end: word.end }));
     try {
       post("stage", { id, stage: "loading_speakers" });
@@ -2779,6 +2985,8 @@ self.addEventListener("message", (event) => {
       .catch((error) => post("preload-error", { message: errorText(error) }));
   } else if (message.type === "transcribe") {
     void transcribe(message.id, message.audio, message.litertWasmDir);
+  } else if (message.type === "transcribe-live") {
+    void transcribeLive(message.id, message.samples);
   }
 });
 `;

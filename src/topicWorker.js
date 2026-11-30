@@ -3,7 +3,7 @@
 // transcriptvenster met de voorbeeldzinnen uit onderwerpen.json. Alles draait lokaal:
 // het model en de ONNX-runtime komen van onze eigen server, nooit van internet.
 //
-// Berichten in:  { type: "init", subpoints: [{ examples: string[] }] }
+// Berichten in:  { type: "init", subpoints: [{ examples: string[] }], device: "wasm" | "auto" }
 //                { type: "analyse", id, text }
 // Berichten uit: { type: "status", stage: "loading" | "ready", device }
 //                { type: "scores", id, scores: number[] }   (één score per subpunt, zelfde volgorde)
@@ -19,6 +19,8 @@ env.allowLocalModels = true;
 env.localModelPath = here + "models/";
 env.useBrowserCache = false;
 env.backends.onnx.wasm.wasmPaths = here + "topic-ort/";
+// Alleen echte fouten loggen (geen waarschuwingen over welke bewerking op CPU of GPU draait).
+env.backends.onnx.logLevel = "error";
 
 let extractor = null;
 let device = null;
@@ -48,14 +50,15 @@ async function hasWebGpu() {
   }
 }
 
-// Eerst WebGPU proberen, bij een fout terugvallen op WASM (CPU). Een proefzin controleert of het
-// model op dat apparaat echt draait: sommige gekwantiseerde bewerkingen werken niet op elke GPU.
-async function loadModel() {
-  const candidates = (await hasWebGpu()) ? ["webgpu", "wasm"] : ["wasm"];
+// "auto": eerst WebGPU proberen, bij een fout terugvallen op WASM (CPU). "wasm": altijd CPU.
+// Een proefzin controleert of het model op dat apparaat echt draait. Let op: bij een test gaf het
+// q8-model op WebGPU wel resultaat, maar met duidelijk verkeerde scores. Daarom is "wasm" de standaard.
+async function loadModel(preference) {
+  const candidates = preference !== "wasm" && (await hasWebGpu()) ? ["webgpu", "wasm"] : ["wasm"];
   let lastError;
   for (const candidate of candidates) {
     try {
-      extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8", device: candidate });
+      extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8", device: candidate, session_options: { logSeverityLevel: 3 } });
       await embed(["test"]);
       device = candidate;
       return;
@@ -74,10 +77,10 @@ function dot(a, b) {
   return sum;
 }
 
-async function init(subpoints) {
+async function init(subpoints, preference) {
   try {
     post("status", { stage: "loading" });
-    if (!extractor) await loadModel();
+    if (!extractor) await loadModel(preference);
     // Voorbeeldzinnen één keer omzetten bij het opstarten; daarna alleen nog het venster per analyse.
     const allExamples = subpoints.flatMap((subpoint) => subpoint.examples);
     const vectors = [];
@@ -109,6 +112,6 @@ async function analyse(id, text) {
 
 self.addEventListener("message", (event) => {
   const message = event.data;
-  if (message.type === "init") void init(message.subpoints);
+  if (message.type === "init") void init(message.subpoints, message.device);
   else if (message.type === "analyse") void analyse(message.id, message.text);
 });

@@ -1,9 +1,10 @@
 {
   "instellingen": {
+    "apparaat": "wasm",
     "drempel": 0.85,
     "trefwoordMarge": 0.03,
     "minVensters": 2,
-    "besprokenFractie": 0.667,
+    "besprokenFractie": 0.666,
     "vensterSeconden": 30,
     "analyseIntervalSeconden": 5,
     "liveFragmentSeconden": 15

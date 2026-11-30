@@ -121,6 +121,7 @@
               <span class="ready-error" id="role-names-ready" hidden></span>
               <span id="document-ready">○ Document niet toegevoegd (optioneel)</span>
               <span id="microphone-ready">✓ Microfoon wordt gecontroleerd bij start</span>
+              <span id="topic-model-ready">○ Onderwerpherkenning laden…</span>
             </div>
             <div class="recording-status-row">
               <p class="recording-status" id="recording-status">Klaar om op te nemen</p>
@@ -164,9 +165,9 @@
             <div class="questions-heading-row">
               <div>
                 <h2 id="questions-heading">Vragen voor de volgende onderwerpen</h2>
-                <p class="section-description">Voorgestelde vragen voor de onderwerpen die nog open staan.</p>
+                <p class="section-description">Vervolgvragen voor de subpunten die nog niet besproken zijn.</p>
               </div>
-              <button class="generate-questions-button" id="generate-questions" type="button">Genereer vragen</button>
+              <button class="generate-questions-button" id="generate-questions" type="button" hidden>Genereer vragen</button>
             </div>
             <ul class="question-list" id="question-list" aria-live="polite"></ul>
           </section>
