@@ -60,3 +60,32 @@ Dit project volgt het Node-gebruik van Voz zoals beschreven in `docs/models/voz.
 * `voz.transcribe(input, { onProgress })` transcribeert de opname lokaal en rapporteert de voortgang.
 * `result.words` bevat items van de vorm `{ text, start, end }`, met tijden in seconden.
 * `Who.load()` en `who.diarize(input)` in de browser bepalen lokaal de spreekbeurten; de woordtijdstempels van Voz worden aan die beurten gekoppeld.
+
+## Onderwerpherkenning (lokaal embeddingmodel)
+
+Tijdens de workshop herkent de app welke checklist-onderwerpen al besproken zijn. Onderwerpen, subpunten, voorbeeldzinnen, trefwoorden, vervolgvragen en de instellingen (zoals de drempel) staan in `onderwerpen.json`. Na een wijziging is herladen van de pagina genoeg.
+
+Het embeddingmodel `Xenova/multilingual-e5-small` draait in een eigen Web Worker en wordt **alleen lokaal** geladen: er wordt niets van Hugging Face of een CDN opgehaald. Zet de modelbestanden daarom zelf in de map `models/` in de projectmap (deze map staat in `.gitignore`, het model is ~135 MB):
+
+```
+models/
+└── Xenova/
+    └── multilingual-e5-small/
+        ├── config.json
+        ├── tokenizer.json
+        ├── tokenizer_config.json
+        ├── special_tokens_map.json
+        └── onnx/
+            └── model_quantized.onnx      (de q8-versie, ~118 MB)
+```
+
+Je downloadt ze eenmalig van https://huggingface.co/Xenova/multilingual-e5-small/tree/main (map `onnx/` voor het modelbestand). In Git Bash kan dat zo:
+
+```
+d=models/Xenova/multilingual-e5-small; mkdir -p $d/onnx
+for f in config.json tokenizer.json tokenizer_config.json special_tokens_map.json onnx/model_quantized.onnx; do
+  curl -L --fail -o "$d/$f" "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/$f"
+done
+```
+
+Ontbreekt het model, dan werkt de rest van de app gewoon; het startscherm meldt dan dat de onderwerpherkenning niet beschikbaar is. Voor de GitHub Pages-build wordt `models/` alleen meegekopieerd als de map lokaal bestaat.

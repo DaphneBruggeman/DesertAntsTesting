@@ -1,8 +1,8 @@
 import { Voz } from "@desert-ant-labs/voz";
 import * as ort from "onnxruntime-node";
-import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,12 @@ const onnxRuntimeDirectory = dirname(require.resolve("onnxruntime-web/webgpu"));
 const pageHtml = await readFile(resolve(dirname(fileURLToPath(import.meta.url)), "../index.html"), "utf8");
 const organizationLogoPath = resolve(dirname(fileURLToPath(import.meta.url)), "../public/RVB-logo.png");
 const topicsPath = resolve(dirname(fileURLToPath(import.meta.url)), "../onderwerpen.json");
+// Onderwerpherkenning: worker-bron, lokaal embeddingmodel en de ONNX-runtime die bij transformers.js hoort
+// (een andere versie dan die van Voz, daarom in een eigen map /topic-ort/).
+const topicWorkerPath = resolve(dirname(fileURLToPath(import.meta.url)), "../src/topicWorker.js");
+const modelsDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "../models");
+const topicOrtDirectory = dirname(require.resolve("@huggingface/transformers"));
+const topicOrtFiles = ["ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"];
 const styles = [
   ":root {\r",
   "  color-scheme: light;\r",
@@ -2782,6 +2788,7 @@ let activeJobId: string | undefined;
 let vozPromise: Promise<Voz> | undefined;
 let appBundle = "";
 let workerBundle = "";
+let topicWorkerBundle = "";
 
 type JobStatus = {
   stage: "queued" | "loading_model" | "transcribing" | "complete" | "error";
@@ -2963,6 +2970,52 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       "X-Content-Type-Options": "nosniff",
     });
     response.end(worker);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/topic-worker.js") {
+    response.writeHead(200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(topicWorkerBundle);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname.startsWith("/topic-ort/")) {
+    const fileName = url.pathname.slice("/topic-ort/".length);
+    if (!topicOrtFiles.includes(fileName)) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, {
+      "Content-Type": fileName.endsWith(".wasm") ? "application/wasm" : "text/javascript; charset=utf-8",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(await readFile(join(topicOrtDirectory, fileName)));
+    return;
+  }
+
+  // Lokaal embeddingmodel uit de map models/. Alleen bestanden binnen die map worden geserveerd.
+  if (request.method === "GET" && url.pathname.startsWith("/models/")) {
+    const filePath = resolve(modelsDirectory, "." + decodeURIComponent(url.pathname.slice("/models".length)));
+    if (!filePath.startsWith(modelsDirectory + sep)) {
+      response.writeHead(403).end();
+      return;
+    }
+    try {
+      const content = await readFile(filePath);
+      response.writeHead(200, {
+        "Content-Type": filePath.endsWith(".json") ? "application/json; charset=utf-8" : "application/octet-stream",
+        "Cache-Control": "no-cache",
+        "X-Content-Type-Options": "nosniff",
+      });
+      response.end(content);
+    } catch {
+      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Modelbestand niet gevonden: " + url.pathname);
+    }
     return;
   }
 
@@ -3150,6 +3203,11 @@ async function buildWorkerBundle(): Promise<string> {
   return result.outputFiles[0].text;
 }
 
+async function buildTopicWorkerBundle(): Promise<string> {
+  const result = await build({ ...browserBundleOptions, entryPoints: [topicWorkerPath] });
+  return result.outputFiles[0].text;
+}
+
 async function buildPages(): Promise<void> {
   const outputDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "pages");
   await mkdir(outputDirectory, { recursive: true });
@@ -3164,6 +3222,15 @@ async function buildPages(): Promise<void> {
   await writeFile(join(outputDirectory, "transcriber-worker.js"), await buildWorkerBundle());
   await copyFile(organizationLogoPath, join(outputDirectory, "RVB-logo.png"));
   await copyFile(topicsPath, join(outputDirectory, "onderwerpen.json"));
+  await writeFile(join(outputDirectory, "topic-worker.js"), await buildTopicWorkerBundle());
+  await mkdir(join(outputDirectory, "topic-ort"), { recursive: true });
+  for (const fileName of topicOrtFiles) await copyFile(join(topicOrtDirectory, fileName), join(outputDirectory, "topic-ort", fileName));
+  // Het model staat niet in git (te groot). Alleen meekopiëren als het lokaal aanwezig is.
+  try {
+    await cp(modelsDirectory, join(outputDirectory, "models"), { recursive: true });
+  } catch {
+    console.warn("Map models/ niet gevonden: onderwerpherkenning werkt niet in deze Pages-build.");
+  }
 
   const litertOutputDirectory = join(outputDirectory, "litert-wasm");
   await mkdir(litertOutputDirectory, { recursive: true });
@@ -3209,6 +3276,7 @@ async function main(): Promise<void> {
 
   appBundle = await buildBrowserBundle();
   workerBundle = await buildWorkerBundle();
+  topicWorkerBundle = await buildTopicWorkerBundle();
   server.listen(port, host, () => {
     console.log(`Voz Transcriber staat klaar op http://${host}:${port}`);
   });
