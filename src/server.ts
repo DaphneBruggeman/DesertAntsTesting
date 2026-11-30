@@ -1367,14 +1367,32 @@ const browserApp = [
   "  speakerInputList.querySelectorAll(\".remove-speaker-button\").forEach((button) => { button.disabled = true; });\r",
   "  recordingStatus.textContent = includeSystemAudio.checked ? \"Toestemming voor audio vragen...\" : \"Toestemming voor de microfoon vragen...\";\r",
   "  recordingHint.textContent = includeSystemAudio.checked\r",
-  "    ? \"Kies een tabblad of scherm en schakel audio delen in.\"\r",
+  "    ? \"Kies 'Volledig scherm' en zet 'Systeemaudio ook delen' aan (een los venster deelt geen geluid).\"\r",
   "    : \"Sta microfoontoegang toe in je browser.\";\r",
   "\r",
   "  try {\r",
   "    if (includeSystemAudio.checked) {\r",
-  "      systemAudioStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });\r",
+  "      try {\r",
+  "        systemAudioStream = await navigator.mediaDevices.getDisplayMedia({\r",
+  "          video: true,\r",
+  "          audio: true,\r",
+  "          systemAudio: \"include\",\r",
+  "          selfBrowserSurface: \"exclude\",\r",
+  "          monitorTypeSurfaces: \"include\",\r",
+  "        });\r",
+  "      } catch (displayError) {\r",
+  "        if (!(displayError instanceof DOMException && displayError.name === \"NotSupportedError\")) throw displayError;\r",
+  "        try {\r",
+  "          systemAudioStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });\r",
+  "        } catch (fallbackError) {\r",
+  "          if (fallbackError instanceof DOMException && fallbackError.name === \"NotSupportedError\") {\r",
+  "            throw new Error(\"Deze browser kan geen computergeluid opnemen. Open de app in Google Chrome of Microsoft Edge (niet in de ingebouwde browser van VS Code of een andere app).\");\r",
+  "          }\r",
+  "          throw fallbackError;\r",
+  "        }\r",
+  "      }\r",
   "      if (!systemAudioStream.getAudioTracks().length) {\r",
-  "        throw new Error(\"Er is geen computergeluid gedeeld. Kies in het deelvenster een bron en schakel audio delen in.\");\r",
+  "        throw new Error(\"Er is geen computergeluid gedeeld. Een los venster (zoals de Teams-app) kan geen geluid delen. Kies 'Volledig scherm' en zet 'Systeemaudio ook delen' aan, of kies een browsertabblad met 'Audio van tabblad ook delen'.\");\r",
   "      }\r",
   "    }\r",
   "    mediaStream = await navigator.mediaDevices.getUserMedia({\r",
@@ -1467,6 +1485,8 @@ const browserApp = [
   "      ? \"Toegang tot de microfoon of schermdeling is geweigerd. Sta toegang toe en probeer het opnieuw.\"\r",
   "      : error instanceof DOMException && error.name === \"NotFoundError\"\r",
   "        ? \"Er is geen microfoon gevonden. Sluit een microfoon aan en probeer opnieuw.\"\r",
+  "        : error instanceof DOMException && error.name === \"NotReadableError\"\r",
+  "          ? \"De microfoon of audiobron is bezet door een ander programma (bijvoorbeeld Teams). Zet in Windows bij Geluid > Microfoon > Eigenschappen > Geavanceerd 'Toepassingen exclusieve controle geven' uit, of kies een andere microfoon.\"\r",
   "        : error instanceof Error\r",
   "          ? `De opname kon niet starten: ${error.message}`\r",
   "          : String(error);\r",
@@ -3064,6 +3084,8 @@ const TRANSCRIPTION_DELAY_SECONDS = 0.48;
 const SEGMENT_SECONDS = 240;
 // Extra stilte aan het einde, zodat de laatste woorden (die met vertraging komen) nog worden uitgeschreven.
 const END_PADDING_SECONDS = 2;
+// Maximale hoeveelheid extra audio die in één keer naar het model gaat als de live tekst achterloopt.
+const MAX_BATCH_SECONDS = 4;
 
 let loadPromise;
 let model;
@@ -3206,8 +3228,10 @@ async function runSegment(current, segmentStart) {
       const endNeeded = startIndex + proc.num_samples_per_audio_chunk;
       await waitUntil(() => current.buffer.end >= endNeeded || current.ended || current.cancelled);
       if (current.cancelled || current.buffer.end < endNeeded) break;
+      // Bij achterstand meerdere stappen tegelijk aanbieden, maar begrensd: te grote stukken laten ONNX Runtime overlopen (Integer overflow).
+      const batchLimit = endNeeded + MAX_BATCH_SECONDS * SAMPLE_RATE;
       let batchEnd = endNeeded;
-      while (batchEnd + samplesPerToken <= current.buffer.end) batchEnd += samplesPerToken;
+      while (batchEnd + samplesPerToken <= current.buffer.end && batchEnd + samplesPerToken <= batchLimit) batchEnd += samplesPerToken;
       const inputs = await proc(current.buffer.slice(startIndex, batchEnd), {
         is_streaming: true,
         is_first_audio_chunk: false,
