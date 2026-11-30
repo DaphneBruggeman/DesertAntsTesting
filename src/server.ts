@@ -20,6 +20,7 @@ const pdfWorkerPath = require.resolve("pdfjs-dist/legacy/build/pdf.worker.min.mj
 const onnxRuntimeDirectory = dirname(require.resolve("onnxruntime-web/webgpu"));
 const pageHtml = await readFile(resolve(dirname(fileURLToPath(import.meta.url)), "../index.html"), "utf8");
 const organizationLogoPath = resolve(dirname(fileURLToPath(import.meta.url)), "../public/RVB-logo.png");
+const topicsPath = resolve(dirname(fileURLToPath(import.meta.url)), "../onderwerpen.json");
 const styles = [
   ":root {\r",
   "  color-scheme: light;\r",
@@ -1643,33 +1644,38 @@ const questionList = document.querySelector("#question-list");
 const sessionRoleChips = document.querySelector("#session-role-chips");
 const livePlaceholder = document.querySelector("#live-placeholder");
 
-const sessionTopics = [
-  {
-    title: "Persoonsgegevens",
-    description: "Welke persoonsgegevens worden verwerkt en zijn er bijzondere persoonsgegevens bij?",
-    question: "Welke categorieën persoonsgegevens worden verwerkt, en zitten daar bijzondere persoonsgegevens tussen?",
-  },
-  {
-    title: "Gegevensverwerking",
-    description: "Hoe worden gegevens verzameld, opgeslagen, gedeeld en bewaard?",
-    question: "Hoe lang worden de gegevens bewaard en wat gebeurt ermee na afloop van die termijn?",
-  },
-  {
-    title: "Verwerkingsdoeleinden",
-    description: "Waarvoor worden de gegevens gebruikt en op welke grondslag?",
-    question: "Voor welk concreet doel worden de gegevens verwerkt, en op welke wettelijke grondslag rust dat?",
-  },
-  {
-    title: "Betrokken partijen",
-    description: "Wie is verwerkingsverantwoordelijke, wie is verwerker en wie ontvangt gegevens?",
-    question: "Welke externe partijen krijgen toegang tot de gegevens, en is er met hen een verwerkersovereenkomst?",
-  },
-  {
-    title: "Verwerkingslocaties",
-    description: "Waar worden gegevens opgeslagen en verwerkt, binnen of buiten de EU?",
-    question: "Worden gegevens buiten de EU opgeslagen of verwerkt, bijvoorbeeld door een cloudleverancier?",
-  },
-];
+// Onderwerpen staan in onderwerpen.json (in de projectmap), zodat ze zonder codewijziging aan te passen zijn.
+// title/description blijven bestaan omdat buildConversations() die gebruikt voor de download.
+let sessionTopics = [];
+let topicSettings = {};
+const sessionTopicsReady = fetch(new URL("./onderwerpen.json", document.baseURI), { cache: "no-cache" })
+  .then((response) => {
+    if (!response.ok) throw new Error("onderwerpen.json kon niet worden geladen (" + response.status + ")");
+    return response.json();
+  })
+  .then((data) => {
+    topicSettings = data.instellingen ?? {};
+    sessionTopics = data.onderwerpen.map((topic) => ({
+      id: topic.id,
+      title: topic.titel,
+      description: topic.beschrijving ?? "",
+      question: topic.subpunten?.[0]?.vervolgvraag ?? "",
+      subpoints: (topic.subpunten ?? []).map((subpoint) => ({
+        id: subpoint.id,
+        title: subpoint.titel,
+        examples: subpoint.voorbeeldzinnen ?? [],
+        keywords: subpoint.trefwoorden ?? [],
+        followUp: subpoint.vervolgvraag ?? "",
+      })),
+    }));
+    topicDiscussedAt = sessionTopics.map(() => null);
+    if (sessionStarted) renderTopics();
+    return sessionTopics;
+  });
+sessionTopicsReady.catch((error) => {
+  console.error(error);
+  showError("De onderwerpen konden niet worden geladen: " + (error instanceof Error ? error.message : String(error)));
+});
 
 let sessionStarted = false;
 let sessionFinished = false;
@@ -2927,6 +2933,17 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
     return;
   }
 
+  // Steeds opnieuw van schijf lezen: zo zie je een aangepast onderwerpen.json na herladen van de pagina.
+  if (request.method === "GET" && url.pathname === "/onderwerpen.json") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(await readFile(topicsPath));
+    return;
+  }
+
   if (request.method === "GET" && url.pathname === "/RVB-logo.png") {
     const logo = await readFile(organizationLogoPath);
     response.writeHead(200, {
@@ -3146,6 +3163,7 @@ async function buildPages(): Promise<void> {
   await writeFile(join(outputDirectory, "app.js"), await buildBrowserBundle());
   await writeFile(join(outputDirectory, "transcriber-worker.js"), await buildWorkerBundle());
   await copyFile(organizationLogoPath, join(outputDirectory, "RVB-logo.png"));
+  await copyFile(topicsPath, join(outputDirectory, "onderwerpen.json"));
 
   const litertOutputDirectory = join(outputDirectory, "litert-wasm");
   await mkdir(litertOutputDirectory, { recursive: true });

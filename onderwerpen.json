@@ -1,0 +1,224 @@
+{
+  "instellingen": {
+    "drempel": 0.82,
+    "trefwoordMarge": 0.03,
+    "minVensters": 2,
+    "besprokenFractie": 0.667,
+    "vensterSeconden": 30,
+    "analyseIntervalSeconden": 5,
+    "liveFragmentSeconden": 15
+  },
+  "onderwerpen": [
+    {
+      "id": "persoonsgegevens",
+      "titel": "Persoonsgegevens",
+      "beschrijving": "Welke persoonsgegevens worden verwerkt en zijn er bijzondere persoonsgegevens bij?",
+      "subpunten": [
+        {
+          "id": "categorieen",
+          "titel": "Categorieën persoonsgegevens",
+          "voorbeeldzinnen": [
+            "We verwerken naam, adres en geboortedatum van de aanvrager.",
+            "Welke gegevens van burgers worden er precies vastgelegd?",
+            "Het gaat om contactgegevens zoals e-mailadres en telefoonnummer."
+          ],
+          "trefwoorden": ["\\bnaam\\b", "\\badres", "geboortedatum", "e-?mailadres", "telefoonnummer"],
+          "vervolgvraag": "Welke categorieën persoonsgegevens worden precies verwerkt?"
+        },
+        {
+          "id": "bijzondere",
+          "titel": "Bijzondere persoonsgegevens",
+          "voorbeeldzinnen": [
+            "Er worden ook gezondheidsgegevens verwerkt.",
+            "Zitten er bijzondere persoonsgegevens tussen, zoals religie of etniciteit?",
+            "We registreren of iemand een strafrechtelijk verleden heeft."
+          ],
+          "trefwoorden": ["bijzondere persoonsgegevens", "gezondheid", "medisch", "religie", "etnici", "strafrecht"],
+          "vervolgvraag": "Zitten er bijzondere of strafrechtelijke persoonsgegevens tussen?"
+        },
+        {
+          "id": "bsn",
+          "titel": "Identificerende nummers",
+          "voorbeeldzinnen": [
+            "Gebruiken jullie het burgerservicenummer?",
+            "We koppelen de gegevens op basis van het BSN.",
+            "Is het nodig om een identificatienummer op te slaan?"
+          ],
+          "trefwoorden": ["\\bbsn\\b", "burgerservicenummer", "identificatienummer"],
+          "vervolgvraag": "Wordt het BSN of een ander identificerend nummer gebruikt, en is dat noodzakelijk?"
+        },
+        {
+          "id": "minimalisatie",
+          "titel": "Dataminimalisatie",
+          "voorbeeldzinnen": [
+            "Hebben we al die gegevens echt nodig voor dit doel?",
+            "We kunnen de gegevens pseudonimiseren of anonimiseren.",
+            "Sommige velden kunnen we weglaten omdat ze niet nodig zijn."
+          ],
+          "trefwoorden": ["minimali", "pseudonimi", "anonimi", "noodzakelijk"],
+          "vervolgvraag": "Kunnen er minder gegevens worden verwerkt, of kunnen ze gepseudonimiseerd worden?"
+        }
+      ]
+    },
+    {
+      "id": "gegevensverwerking",
+      "titel": "Gegevensverwerking",
+      "beschrijving": "Hoe worden gegevens verzameld, opgeslagen, gedeeld en bewaard?",
+      "subpunten": [
+        {
+          "id": "verzamelen",
+          "titel": "Verzamelen",
+          "voorbeeldzinnen": [
+            "De gegevens komen binnen via een webformulier.",
+            "Hoe verzamelen jullie de gegevens van de inwoners?",
+            "We krijgen de gegevens aangeleverd uit een ander systeem."
+          ],
+          "trefwoorden": ["formulier", "verzamel", "aangeleverd", "uitvraag"],
+          "vervolgvraag": "Hoe en waar worden de gegevens verzameld?"
+        },
+        {
+          "id": "opslag",
+          "titel": "Opslag en beveiliging",
+          "voorbeeldzinnen": [
+            "De gegevens worden opgeslagen in een database.",
+            "Wie heeft er toegang tot de opgeslagen gegevens?",
+            "De bestanden zijn versleuteld en alleen met inlog bereikbaar."
+          ],
+          "trefwoorden": ["database", "opgeslagen", "opslag", "versleutel", "toegang", "beveilig"],
+          "vervolgvraag": "Waar worden de gegevens opgeslagen en wie heeft er toegang toe?"
+        },
+        {
+          "id": "bewaartermijn",
+          "titel": "Bewaartermijn",
+          "voorbeeldzinnen": [
+            "Hoe lang bewaren we deze gegevens?",
+            "Na twee jaar worden de gegevens verwijderd.",
+            "Er is nog geen bewaartermijn afgesproken."
+          ],
+          "trefwoorden": ["bewaartermijn", "bewaren", "verwijder", "vernietig", "archiv"],
+          "vervolgvraag": "Hoe lang worden de gegevens bewaard en wat gebeurt er daarna mee?"
+        }
+      ]
+    },
+    {
+      "id": "verwerkingsdoeleinden",
+      "titel": "Verwerkingsdoeleinden",
+      "beschrijving": "Waarvoor worden de gegevens gebruikt en op welke grondslag?",
+      "subpunten": [
+        {
+          "id": "doel",
+          "titel": "Doel van de verwerking",
+          "voorbeeldzinnen": [
+            "Waarvoor gebruiken we deze gegevens precies?",
+            "Het doel is om aanvragen sneller af te handelen.",
+            "We willen met de gegevens het beleid beter onderbouwen."
+          ],
+          "trefwoorden": ["\\bdoel", "waarvoor"],
+          "vervolgvraag": "Voor welk concreet doel worden de gegevens verwerkt?"
+        },
+        {
+          "id": "grondslag",
+          "titel": "Wettelijke grondslag",
+          "voorbeeldzinnen": [
+            "Wat is de grondslag voor deze verwerking?",
+            "We doen dit op basis van een wettelijke verplichting.",
+            "Is toestemming hier wel de juiste grondslag?"
+          ],
+          "trefwoorden": ["grondslag", "toestemming", "wettelijke (verplichting|taak)", "algemeen belang", "gerechtvaardigd belang"],
+          "vervolgvraag": "Op welke wettelijke grondslag rust de verwerking?"
+        },
+        {
+          "id": "verenigbaarheid",
+          "titel": "Hergebruik voor ander doel",
+          "voorbeeldzinnen": [
+            "Mogen we de gegevens ook voor een ander doel gebruiken?",
+            "Die gegevens zijn oorspronkelijk voor iets anders verzameld.",
+            "Is het nieuwe gebruik verenigbaar met het oorspronkelijke doel?"
+          ],
+          "trefwoorden": ["verenigbaar", "ander doel", "hergebruik", "doelbinding"],
+          "vervolgvraag": "Worden gegevens hergebruikt voor een ander doel dan waarvoor ze verzameld zijn?"
+        }
+      ]
+    },
+    {
+      "id": "betrokken-partijen",
+      "titel": "Betrokken partijen",
+      "beschrijving": "Wie is verwerkingsverantwoordelijke, wie is verwerker en wie ontvangt gegevens?",
+      "subpunten": [
+        {
+          "id": "verantwoordelijke",
+          "titel": "Verwerkingsverantwoordelijke",
+          "voorbeeldzinnen": [
+            "Wie is er verantwoordelijk voor deze verwerking?",
+            "De gemeente is verwerkingsverantwoordelijke.",
+            "Zijn we samen met een andere organisatie verantwoordelijk?"
+          ],
+          "trefwoorden": ["verwerkingsverantwoordelijke", "verantwoordelijk", "gezamenlijk"],
+          "vervolgvraag": "Wie is verwerkingsverantwoordelijke, en is er sprake van gezamenlijke verantwoordelijkheid?"
+        },
+        {
+          "id": "verwerker",
+          "titel": "Verwerkers en leveranciers",
+          "voorbeeldzinnen": [
+            "Een externe leverancier host de applicatie voor ons.",
+            "Hebben we een verwerkersovereenkomst met die partij?",
+            "De leverancier is in dit geval verwerker."
+          ],
+          "trefwoorden": ["verwerker", "verwerkersovereenkomst", "leverancier", "\\bhost"],
+          "vervolgvraag": "Welke verwerkers zijn er, en zijn er verwerkersovereenkomsten afgesloten?"
+        },
+        {
+          "id": "ontvangers",
+          "titel": "Ontvangers van gegevens",
+          "voorbeeldzinnen": [
+            "Met wie delen we deze gegevens?",
+            "De gegevens worden doorgestuurd naar een andere overheidsorganisatie.",
+            "Krijgen derden toegang tot de gegevens?"
+          ],
+          "trefwoorden": ["delen", "gedeeld", "derden", "doorgestuurd", "ontvanger"],
+          "vervolgvraag": "Aan welke partijen worden gegevens verstrekt of gedeeld?"
+        }
+      ]
+    },
+    {
+      "id": "verwerkingslocaties",
+      "titel": "Verwerkingslocaties",
+      "beschrijving": "Waar worden gegevens opgeslagen en verwerkt, binnen of buiten de EU?",
+      "subpunten": [
+        {
+          "id": "opslaglocatie",
+          "titel": "Opslaglocatie",
+          "voorbeeldzinnen": [
+            "Waar staan de servers fysiek?",
+            "De gegevens staan in een datacenter in Nederland.",
+            "Draait dit op eigen servers of bij een externe partij?"
+          ],
+          "trefwoorden": ["server", "datacenter", "on-?premise"],
+          "vervolgvraag": "Waar staan de servers waarop de gegevens worden opgeslagen?"
+        },
+        {
+          "id": "buiten-eu",
+          "titel": "Doorgifte buiten de EU",
+          "voorbeeldzinnen": [
+            "Gaan er gegevens naar landen buiten de Europese Unie?",
+            "De leverancier heeft ook een vestiging in de Verenigde Staten.",
+            "Zijn er modelcontractbepalingen afgesproken voor de doorgifte?"
+          ],
+          "trefwoorden": ["buiten de (eu|europese unie)", "verenigde staten", "amerika", "doorgifte", "modelcontract"],
+          "vervolgvraag": "Worden gegevens buiten de EU opgeslagen of verwerkt, en op welke basis?"
+        },
+        {
+          "id": "cloud",
+          "titel": "Clouddiensten",
+          "voorbeeldzinnen": [
+            "We gebruiken een clouddienst van een grote leverancier.",
+            "Draait de applicatie in de cloud?",
+            "Welke cloudregio is er gekozen?"
+          ],
+          "trefwoorden": ["cloud", "azure", "\\baws\\b", "google"],
+          "vervolgvraag": "Wordt er een clouddienst gebruikt, en in welke regio draait die?"
+        }
+      ]
+    }
+  ]
+}
