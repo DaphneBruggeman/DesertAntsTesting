@@ -92,7 +92,9 @@ Ontbreekt het model, dan werkt de rest van de app gewoon; het startscherm meldt 
 
 ### Hoe de herkenning werkt
 
-1. Tijdens de opname gaat elke ~15 seconden het nieuwste stuk audio naar Voz (in dezelfde worker als de eindtranscriptie; ze wachten op elkaar). De tekst die terugkomt is een definitief segment `{ tekst, start, eind, spreker }`. De spreker is live altijd `null`: Who werkt op de hele opname.
+1. Tijdens de opname komt er live tekst binnen, als segmenten `{ tekst, start, eind, spreker }`. De spreker is live altijd `null`: Who werkt op de hele opname. Waar de tekst vandaan komt:
+   * **Live transcriptie aan (Voxtral):** de stukjes tekst van Voxtral worden gebundeld tot segmenten, per zin of na ~4 seconden. Dit is de snelste bron. De tijden zijn een schatting van Voxtral.
+   * **Live transcriptie uit of niet beschikbaar:** elke ~15 seconden gaat het nieuwste stuk audio naar Voz (in dezelfde worker als de eindtranscriptie; ze wachten op elkaar). Op een gewone laptop is dat trager dan realtime, dus dan wordt een deel van de audio overgeslagen. Valt Voxtral halverwege uit, dan neemt Voz het vanaf dat moment over.
 2. De segmenten van de laatste ~30 seconden vormen samen een venster. Er is hooguit één analyse per ~5 seconden; komt er tijdens een analyse nieuwe tekst bij, dan wordt daarna alleen het nieuwste venster geanalyseerd.
 3. Het venster en alle voorbeeldzinnen krijgen het voorvoegsel `query: ` en worden omgezet in embeddings. Per subpunt telt de hoogste cosine similarity met een van zijn voorbeeldzinnen.
 4. Een subpunt is **geraakt** als het in minstens `minVensters` vensters boven de `drempel` scoorde. Staat er een trefwoord (regex) in het venster, dan ligt de drempel voor dat subpunt `trefwoordMarge` lager.
@@ -109,7 +111,7 @@ Ontbreekt het model, dan werkt de rest van de app gewoon; het startscherm meldt 
 | `besprokenFractie` | `0.666` | Deel van de subpunten dat geraakt moet zijn (0,666 in plaats van 0,667, anders telt 2 van 3 niet). |
 | `vensterSeconden` | `30` | Lengte van het glijdende venster. |
 | `analyseIntervalSeconden` | `5` | Minimale tijd tussen twee analyses. |
-| `liveFragmentSeconden` | `15` | Hoeveel nieuwe audio er minstens moet zijn voordat Voz een live fragment transcribeert. |
+| `liveFragmentSeconden` | `15` | Hoeveel nieuwe audio er minstens moet zijn voordat Voz een live fragment transcribeert (alleen als Voxtral niet draait). |
 
 ### Kalibreren en testen
 

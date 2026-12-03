@@ -2210,6 +2210,7 @@ function startLiveTopics() {
   liveChunkIndex = 0;
   liveSampleOffset = 0;
   liveJob = null;
+  voxtralPending = null;
   liveTimer = window.setInterval(sendLiveFragment, 1000);
 }
 
@@ -2227,7 +2228,13 @@ function stopLiveTopics() {
 }
 
 // Leest nieuwe audio uit recordingChunks (de bestaande opnamebuffer), zonder die aan te passen.
+// Alleen nodig als Voxtral (live transcriptie) niet draait: dan levert die de tekst al, veel sneller.
 function sendLiveFragment() {
+  if (liveActive) {
+    // Bijhouden tot waar de audio al door Voxtral gedekt is, zodat Voz bij uitval van Voxtral vanaf hier verdergaat.
+    for (; liveChunkIndex < recordingChunks.length; liveChunkIndex++) liveSampleOffset += recordingChunks[liveChunkIndex].length;
+    return;
+  }
   if (!isRecording || liveJob || !topicTracker || recordingChunks.length < liveChunkIndex) return;
   const pending = recordingChunks.slice(liveChunkIndex);
   const available = pending.reduce((total, chunk) => total + chunk.length, 0);
@@ -2271,6 +2278,23 @@ function onLiveTranscription(event) {
     spreker: null,
   };
   topicTracker?.addSegment(segment);
+}
+
+// Voxtral stuurt losse stukjes tekst (soms halve woorden) met een geschatte tijd in de opname.
+// Die bundelen we tot segmenten: per zin, of na een paar seconden als er geen leesteken komt.
+const VOXTRAL_SEGMENT_SECONDS = 4;
+let voxtralPending = null; // { tekst, start, eind }
+
+function addVoxtralTextToTopics(text, time) {
+  if (!topicTracker || !text || typeof time !== "number") return;
+  if (!voxtralPending) voxtralPending = { tekst: "", start: time, eind: time };
+  voxtralPending.tekst += text;
+  voxtralPending.eind = time;
+  if (/[.?!]\s*$/.test(text) || time - voxtralPending.start >= VOXTRAL_SEGMENT_SECONDS) {
+    const segment = { tekst: voxtralPending.tekst.trim(), start: voxtralPending.start, eind: voxtralPending.eind, spreker: null };
+    voxtralPending = null;
+    topicTracker.addSegment(segment);
+  }
 }
 
 startTopicWorker();
@@ -2985,6 +3009,7 @@ function handleVoxtralMessage(event) {
     liveFailed(message.message);
   } else if (message.type === "text") {
     appendLiveText(message.text);
+    if (liveActive || liveFinish) addVoxtralTextToTopics(message.text, message.time);
   } else if (message.type === "position") {
     updateLivePosition(message);
   } else if (message.type === "done" && liveFinish) {
@@ -3446,7 +3471,7 @@ function addText(current, delta, time) {
       last.end = time + 0.08;
     }
   }
-  post("text", { text: delta });
+  post("text", { text: delta, time });
 }
 
 // Verwerkt een stuk van maximaal SEGMENT_SECONDS, beginnend bij sample segmentStart.
