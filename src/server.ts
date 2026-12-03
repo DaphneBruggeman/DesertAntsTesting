@@ -436,6 +436,8 @@ const styles = [
   }
 
   .shell { display: flex; width: min(100% - 48px, 1440px); min-height: 100vh; flex-direction: column; }
+  /* Tijdens de workshop past alles op één scherm; lange lijsten krijgen een eigen scrollbalk. */
+  @media (min-width: 901px) { .shell:has(#session-view:not([hidden])) { height: 100vh; } }
   .page-header { display: flex; align-items: center; gap: 22px; padding: 18px 0; }
   .organization-logo { width: 130px; height: 72px; flex: none; object-fit: contain; }
   .page-titlebar {
@@ -715,12 +717,12 @@ const styles = [
   .session-card { min-width: 0; border: 1px solid #cccccc; border-top: 4px solid #154273; border-radius: 3px 11px 11px 11px; background: white; }
   .session-card h2 { color: #154273; font-size: 16px; letter-spacing: -.2px; }
 
-  .checklist-card { grid-column: 1; grid-row: 1; }
+  .checklist-card { display: flex; grid-column: 1; grid-row: 1; min-height: 0; flex-direction: column; }
   .session-card-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 15px 20px; border-bottom: 1px solid #e0e0e0; }
   .topic-progress { display: flex; align-items: center; gap: 12px; color: #111; font-size: 12px; font-weight: 700; white-space: nowrap; }
   .topic-progress-track { width: 140px; height: 7px; overflow: hidden; border-radius: 99px; background: #e6e6e6; }
   .topic-progress-fill { width: 0; height: 100%; border-radius: inherit; background: #154273; transition: width .25s ease; }
-  .topic-list { margin: 0; padding: 0; list-style: none; }
+  .topic-list { min-height: 0; flex: 1 1 auto; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
   .topic-item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 16px; padding: 13px 20px; border-bottom: 1px solid #e0e0e0; }
   .topic-item:last-child { border-bottom: 0; }
   .topic-checkbox { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #154273; cursor: pointer; }
@@ -738,12 +740,18 @@ const styles = [
   .generate-questions-button:not(:disabled):hover { background: #00639f; }
   .generate-questions-button:focus-visible { outline: 3px solid #8fcae7; outline-offset: 2px; }
   .generate-questions-button:disabled { cursor: not-allowed; opacity: .5; }
-  .question-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .question-item { display: grid; grid-template-columns: 8px minmax(130px, 190px) minmax(0, 1fr); align-items: baseline; gap: 12px; font-size: 12px; line-height: 1.45; }
-  .question-item::before { content: ""; width: 7px; height: 7px; background: #154273; transform: translateY(-1px); }
-  .question-item strong { color: #154273; }
+  .question-list { display: grid; gap: 6px; max-height: 30vh; margin: 12px 0 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; }
+  .question-group details { border: 1px solid #e0e0e0; border-radius: 3px 9px 9px 9px; background: white; }
+  .question-group summary { display: flex; align-items: center; gap: 10px; padding: 7px 12px; cursor: pointer; font-size: 12px; list-style: none; }
+  .question-group summary::-webkit-details-marker { display: none; }
+  .question-group summary::before { content: "▸"; color: #154273; transition: transform .15s ease; }
+  .question-group details[open] summary::before { transform: rotate(90deg); }
+  .question-group summary:hover { background: #f3f7fb; }
+  .question-group summary:focus-visible { outline: 3px solid #8fcae7; outline-offset: -3px; }
+  .question-group strong { color: #154273; }
+  .question-count { margin-left: auto; color: #535353; font-size: 11px; white-space: nowrap; }
+  .question-sublist { display: grid; gap: 4px; margin: 0; padding: 2px 14px 10px 34px; font-size: 12px; line-height: 1.45; }
   .question-text { color: #111; }
-  .question-text.is-empty { color: #757575; font-style: italic; }
   .question-empty { color: #535353; font-size: 12px; }
 
   .transcript-panel { display: flex; grid-column: 2; grid-row: 1 / span 2; min-height: 0; flex-direction: column; padding: 15px 20px; contain: size; }
@@ -803,8 +811,6 @@ const styles = [
     .questions-card { padding: 12px 14px; }
     .questions-heading-row { flex-direction: column; }
     .generate-questions-button { width: 100%; }
-    .question-item { grid-template-columns: 8px minmax(0, 1fr); gap: 2px 10px; }
-    .question-item .question-text { grid-column: 2; }
     .transcript-panel { padding: 12px 14px; }
   }
 
@@ -1836,6 +1842,8 @@ function renderTopics() {
   renderQuestions();
 }
 
+const openQuestionTopics = new Set(); // id's van onderwerpen waarvan de vragen uitgeklapt zijn
+
 function renderQuestions() {
   questionList.replaceChildren();
   // Vooraf geschreven vervolgvragen van subpunten die nog niet geraakt zijn,
@@ -1855,15 +1863,39 @@ function renderQuestions() {
     questionList.append(done);
     return;
   }
+  // Per onderwerp één uitklapblok. Welke open staan wordt onthouden, want de lijst wordt
+  // bij elke nieuwe analyse opnieuw opgebouwd.
+  const groups = new Map();
   openQuestions.forEach(({ topic, subpoint }) => {
+    if (!groups.has(topic)) groups.set(topic, []);
+    groups.get(topic).push(subpoint.followUp);
+  });
+  groups.forEach((questions, topic) => {
     const item = document.createElement("li");
-    item.className = "question-item";
+    item.className = "question-group";
+    const details = document.createElement("details");
+    details.open = openQuestionTopics.has(topic.id);
+    details.addEventListener("toggle", () => {
+      if (details.open) openQuestionTopics.add(topic.id);
+      else openQuestionTopics.delete(topic.id);
+    });
+    const summary = document.createElement("summary");
     const title = document.createElement("strong");
     title.textContent = topic.title;
-    const question = document.createElement("span");
-    question.className = "question-text";
-    question.textContent = subpoint.followUp;
-    item.append(title, question);
+    const count = document.createElement("span");
+    count.className = "question-count";
+    count.textContent = questions.length + (questions.length === 1 ? " vraag" : " vragen");
+    summary.append(title, count);
+    const list = document.createElement("ul");
+    list.className = "question-sublist";
+    questions.forEach((text) => {
+      const question = document.createElement("li");
+      question.className = "question-text";
+      question.textContent = text;
+      list.append(question);
+    });
+    details.append(summary, list);
+    item.append(details);
     questionList.append(item);
   });
 }
