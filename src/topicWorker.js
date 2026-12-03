@@ -16,9 +16,11 @@ const here = new URL("./", self.location.href).href;
 // Nooit iets van Hugging Face of een CDN ophalen: alleen bestanden naast deze worker.
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
-env.localModelPath = here + "models/";
+// Als pad zonder domein (bijv. "/models/"): transformers.js v4 slaat bij een volledige http-URL de
+// controle "bestaat tokenizer_config.json?" over en laadt dan geen tokenizer.
+env.localModelPath = new URL("models/", here).pathname;
 env.useBrowserCache = false;
-env.backends.onnx.wasm.wasmPaths = here + "topic-ort/";
+env.backends.onnx.wasm.wasmPaths = here + "transformers-ort/";
 // Alleen echte fouten loggen (geen waarschuwingen over welke bewerking op CPU of GPU draait).
 env.backends.onnx.logLevel = "error";
 
