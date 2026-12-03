@@ -979,7 +979,7 @@ const styles = [
   }
   .shell:has(#download-view:not([hidden])) .session-titlebar h1 { padding-bottom: .08em; line-height: 1.25; }
   .shell:has(#download-view:not([hidden])) footer { padding: 20px 0 26px; }
-  .download-banner-icon svg { transform: translateX(-2px); }
+  .download-banner-icon { margin-left: -4px; }
   .select-all { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
   .select-all input { width: 16px; height: 16px; flex: none; }
   /* Zonder use case-blok neemt het gesprekkenpaneel ook de tweede rij, zodat beide panelen gelijk eindigen. */
