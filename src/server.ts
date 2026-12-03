@@ -963,6 +963,67 @@ const styles = [
   @media (min-width: 761px) and (max-height: 680px) {
     .workspace, .session-view, .download-view, .error-message { margin-bottom: 14px; }
   }
+
+  /* Downloadpagina: feedback front-end (header, banner, selectievakje, panelen, knoppen, footer).
+     Header en footer worden ook op andere schermen gebruikt; die regels gelden alleen hier. */
+  .shell:has(#download-view:not([hidden])) .page-header {
+    align-items: stretch;
+    margin: 0 calc(50% - 50vw) 16px;
+    padding: 0 0 0 max(24px, calc(50vw - 720px));
+    background: white;
+  }
+  .shell:has(#download-view:not([hidden])) .page-header .organization-logo { align-self: center; }
+  .shell:has(#download-view:not([hidden])) .page-titlebar {
+    padding-right: calc(max(24px, calc(50vw - 720px)) + 22px);
+    border-radius: 0 0 0 14px;
+  }
+  .shell:has(#download-view:not([hidden])) .session-titlebar h1 { padding-bottom: .08em; line-height: 1.25; }
+  .shell:has(#download-view:not([hidden])) footer { padding: 20px 0 26px; }
+  .download-banner-icon svg { transform: translateX(-2px); }
+  .select-all { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+  .select-all input { width: 16px; height: 16px; flex: none; }
+  /* Zonder use case-blok neemt het gesprekkenpaneel ook de tweede rij, zodat beide panelen gelijk eindigen. */
+  .download-grid { align-items: stretch; }
+  .conversations-card:has(~ .usecase-card[hidden]) { grid-row: 1 / span 2; }
+  /* Knoppen: zelfde maat, de vrije ruimte gelijk verdeeld boven de downloadknop en onder Verwijderen. */
+  .download-card { padding-bottom: 16px; }
+  .download-summary { margin-bottom: 16px; }
+  .download-button, .delete-workshop-button { min-height: 44px; padding: 10px 18px; }
+  .download-button { margin-top: auto; }
+  .download-note { margin: 10px 0 0; }
+  .delete-workshop-button { margin-top: 10px; margin-bottom: auto; }
+  @media (min-width: 901px) {
+    .shell:has(#download-view:not([hidden])) { height: 100vh; }
+    .download-card { overflow-y: auto; }
+  }
+  @media (min-width: 761px) and (max-height: 820px) {
+    .shell:has(#download-view:not([hidden])) .page-header { margin-bottom: 10px; padding-top: 0; padding-bottom: 0; }
+    .shell:has(#download-view:not([hidden])) footer { padding: 12px 0 16px; }
+    .download-card { padding-bottom: 10px; }
+    .download-summary { margin-bottom: 10px; }
+    .download-button, .delete-workshop-button { min-height: 38px; padding: 7px 16px; }
+    .download-note { margin-top: 6px; }
+    .delete-workshop-button { margin-top: 6px; }
+  }
+  @media (min-width: 761px) and (max-height: 680px) {
+    .shell:has(#download-view:not([hidden])) footer { padding: 8px 0 11px; }
+    .download-card { padding-bottom: 6px; }
+    .download-summary { margin-bottom: 6px; }
+    .download-button, .delete-workshop-button { min-height: 32px; padding: 5px 14px; }
+    .download-note { margin-top: 4px; }
+    .delete-workshop-button { margin-top: 4px; }
+  }
+  /* Tussenmaat (bijv. 1536×864): net te hoog voor de compacte stand, maar te laag voor de ruime. */
+  @media (min-width: 761px) and (min-height: 821px) and (max-height: 920px) {
+    .download-options { margin-top: 10px; gap: 7px; }
+    .download-option { padding: 8px 12px; }
+    .download-option:has(input:checked) { padding: 7px 11px; }
+    .download-summary { margin-top: 10px; padding: 8px 12px; }
+  }
+  @media (max-width: 760px) {
+    .shell:has(#download-view:not([hidden])) .page-header { padding-right: max(24px, calc(50vw - 720px)); }
+    .shell:has(#download-view:not([hidden])) .page-titlebar { padding-right: 12px; border-radius: 0 0 14px 14px; }
+  }
   `,
   "",
 ].join("\n");
@@ -3130,7 +3191,7 @@ function updateLivePosition({ seconds, stepsPerSecond, realtimeStepsPerSecond })
     setProgress({
       stage: "transcribing",
       progress,
-      message: "Live transcriptie haalt de opname in: " + formatTime(seconds) + " van " + formatTime(liveFinishAudioSeconds) + " (" + Math.round(speed * 100) + "% van real time)",
+      message: "Live transcriptie haalt de opname op: " + formatTime(seconds) + " van " + formatTime(liveFinishAudioSeconds) + " (" + Math.round(speed * 100) + "% van real time)",
     });
     return;
   }
