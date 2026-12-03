@@ -964,21 +964,23 @@ const styles = [
     .workspace, .session-view, .download-view, .error-message { margin-bottom: 14px; }
   }
 
-  /* Downloadpagina: feedback front-end (header, banner, selectievakje, panelen, knoppen, footer).
-     Header en footer worden ook op andere schermen gebruikt; die regels gelden alleen hier. */
-  .shell:has(#download-view:not([hidden])) .page-header {
+  /* Feedback front-end. Header en footer gelden voor alle schermen; de rest (banner, selectievakje,
+     panelen, knoppen) hoort bij de downloadpagina. */
+  .page-header {
     align-items: stretch;
     margin: 0 calc(50% - 50vw) 16px;
     padding: 0 0 0 max(24px, calc(50vw - 720px));
     background: white;
   }
-  .shell:has(#download-view:not([hidden])) .page-header .organization-logo { align-self: center; }
-  .shell:has(#download-view:not([hidden])) .page-titlebar {
+  .page-header .organization-logo { align-self: center; }
+  .page-titlebar {
     padding-right: calc(max(24px, calc(50vw - 720px)) + 22px);
     border-radius: 0 0 0 14px;
   }
-  .shell:has(#download-view:not([hidden])) .session-titlebar h1 { padding-bottom: .08em; line-height: 1.25; }
-  .shell:has(#download-view:not([hidden])) footer { padding: 20px 0 26px; }
+  .session-titlebar h1 { padding-bottom: .08em; line-height: 1.25; }
+  footer { padding: 20px 0 26px; }
+  /* De volle-breedte-header gebruikt 100vw; bij een verticale scrollbalk is dat iets breder dan het venster. */
+  body { overflow-x: clip; }
   .download-banner-icon { margin-left: -4px; }
   .select-all { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
   .select-all input { width: 16px; height: 16px; flex: none; }
@@ -993,12 +995,12 @@ const styles = [
   .download-note { margin: 10px 0 0; }
   .delete-workshop-button { margin-top: 10px; margin-bottom: auto; }
   @media (min-width: 901px) {
-    .shell:has(#download-view:not([hidden])) { height: 100vh; }
+    .shell:has(#download-view:not([hidden])), .shell:has(#setup-view:not([hidden])) { height: 100vh; }
     .download-card { overflow-y: auto; }
   }
   @media (min-width: 761px) and (max-height: 820px) {
-    .shell:has(#download-view:not([hidden])) .page-header { margin-bottom: 10px; padding-top: 0; padding-bottom: 0; }
-    .shell:has(#download-view:not([hidden])) footer { padding: 12px 0 16px; }
+    .page-header { margin-bottom: 10px; padding-top: 0; padding-bottom: 0; }
+    footer { padding: 12px 0 16px; }
     .download-card { padding-bottom: 10px; }
     .download-summary { margin-bottom: 10px; }
     .download-button, .delete-workshop-button { min-height: 38px; padding: 7px 16px; }
@@ -1006,7 +1008,7 @@ const styles = [
     .delete-workshop-button { margin-top: 6px; }
   }
   @media (min-width: 761px) and (max-height: 680px) {
-    .shell:has(#download-view:not([hidden])) footer { padding: 8px 0 11px; }
+    footer { padding: 8px 0 11px; }
     .download-card { padding-bottom: 6px; }
     .download-summary { margin-bottom: 6px; }
     .download-button, .delete-workshop-button { min-height: 32px; padding: 5px 14px; }
@@ -1021,8 +1023,8 @@ const styles = [
     .download-summary { margin-top: 10px; padding: 8px 12px; }
   }
   @media (max-width: 760px) {
-    .shell:has(#download-view:not([hidden])) .page-header { padding-right: max(24px, calc(50vw - 720px)); }
-    .shell:has(#download-view:not([hidden])) .page-titlebar { padding-right: 12px; border-radius: 0 0 14px 14px; }
+    .page-header { padding-right: max(24px, calc(50vw - 720px)); }
+    .page-titlebar { padding-right: 12px; border-radius: 0 0 14px 14px; }
   }
   `,
   "",
