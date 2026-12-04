@@ -667,13 +667,13 @@ const styles = [
   .live-transcript.is-live::after { content: ""; display: inline-block; width: 7px; height: 14px; margin-left: 3px; vertical-align: -2px; background: #353535; animation: caret-blink 1s steps(1) infinite; }
 
   /* Opnameknop: hoger zodat hij meer opvalt */
-  .recording-actions .transcribe-button { min-height: 60px; padding-top: 16px; padding-bottom: 16px; font-size: 15px; }
-  .recording-actions .record-button-dot { width: 12px; height: 12px; }
+  .recording-actions .transcribe-button { min-height: 80px; padding-top: 20px; padding-bottom: 20px; font-size: 17px; }
+  .recording-actions .record-button-dot { width: 14px; height: 14px; }
   @media (min-width: 761px) and (max-height: 820px) {
-    .recording-actions .transcribe-button { min-height: 50px; padding-top: 12px; padding-bottom: 12px; font-size: 14px; }
+    .recording-actions .transcribe-button { min-height: 64px; padding-top: 14px; padding-bottom: 14px; font-size: 15px; }
   }
   @media (min-width: 761px) and (max-height: 680px) {
-    .recording-actions .transcribe-button { min-height: 42px; padding-top: 9px; padding-bottom: 9px; font-size: 13px; }
+    .recording-actions .transcribe-button { min-height: 50px; padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
   }
 
   /* Rollenblok neemt de vrije ruimte; documentblok krijgt alleen de hoogte van zijn inhoud.

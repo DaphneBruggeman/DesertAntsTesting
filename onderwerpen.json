@@ -11,42 +11,1343 @@
   },
   "onderwerpen": [
     {
-      "id": "persoonsgegevens",
-      "titel": "Persoonsgegevens",
-      "beschrijving": "Welke persoonsgegevens worden verwerkt en zijn er bijzondere persoonsgegevens bij?",
+      "id": "voorstel",
+      "titel": "1. Voorstel",
+      "beschrijving": "Waar gaat de DPIA op hoofdlijnen over (en waarover niet), hoe is het voorstel tot stand gekomen en wat zijn de beweegredenen?",
       "subpunten": [
         {
-          "id": "categorieen",
-          "titel": "Categorieën persoonsgegevens",
+          "id": "aanleiding",
+          "titel": "Aanleiding",
+          "voorbeeldzinnen": [
+            "Wat is eigenlijk de aanleiding voor dit project?",
+            "We zijn hiermee begonnen omdat de wachttijden te lang werden.",
+            "Welk probleem lossen we hiermee op?"
+          ],
+          "trefwoorden": [
+            "aanleiding",
+            "beweegreden",
+            "welk probleem",
+            "waarom (willen|gaan|doen) we (dit|dat)",
+            "begonnen omdat"
+          ],
+          "vervolgvraag": "Wat is de aanleiding voor het voorstel?"
+        },
+        {
+          "id": "reikwijdte",
+          "titel": "Reikwijdte van de DPIA",
+          "voorbeeldzinnen": [
+            "Waar gaat deze DPIA precies over?",
+            "Het koppelen met het oude systeem valt buiten de scope.",
+            "Laten we expliciet opschrijven waar de DPIA niet over gaat."
+          ],
+          "trefwoorden": [
+            "reikwijdte",
+            "\\bscope\\b",
+            "waar gaat (de|deze) dpia",
+            "(valt|vallen) (niet )?(onder|buiten) (de|deze) (dpia|scope)",
+            "niet over gaat"
+          ],
+          "vervolgvraag": "Waar gaat de DPIA op hoofdlijnen over, en waar uitdrukkelijk niet over?"
+        },
+        {
+          "id": "bestaande-situatie",
+          "titel": "Bestaande situatie",
+          "voorbeeldzinnen": [
+            "Vervangt dit een bestaand systeem?",
+            "Nu doen we het nog met Excel-lijsten en e-mail.",
+            "Wat verandert er ten opzichte van de huidige werkwijze?"
+          ],
+          "trefwoorden": [
+            "(bestaande|huidige) (situatie|werkwijze|systeem|proces)",
+            "vervangt|vervangen",
+            "vernieuw",
+            "nu (nog )?(werken|doen) we",
+            "oude systeem",
+            "ten opzichte van"
+          ],
+          "vervolgvraag": "Vervangt of vernieuwt het voorstel een bestaande situatie, en wat verandert er ten opzichte daarvan?"
+        },
+        {
+          "id": "betrokken-organisaties",
+          "titel": "Betrokken departementen en organisaties",
+          "voorbeeldzinnen": [
+            "Welke ministeries zijn betrokken bij dit voorstel?",
+            "Het project is een samenwerking tussen twee departementen.",
+            "Wie is de opdrachtgever van het project?"
+          ],
+          "trefwoorden": [
+            "departement",
+            "ministerie",
+            "opdrachtgever",
+            "projectteam",
+            "samenwerking tussen"
+          ],
+          "vervolgvraag": "Welke departementen en organisaties zijn bij het voorstel betrokken?"
+        },
+        {
+          "id": "privacy-by-design",
+          "titel": "Privacy by design en privacy by default",
+          "voorbeeldzinnen": [
+            "Is er bij het ontwerp rekening gehouden met privacy by design?",
+            "Standaard staan alleen de noodzakelijke velden aan.",
+            "We hebben privacy vanaf het begin in het ontwerp meegenomen."
+          ],
+          "trefwoorden": [
+            "privacy by (design|default)",
+            "privacy(vriendelijk)? .{0,20}(ontwerp|ingebouwd)",
+            "vanaf het begin",
+            "standaard (staan|staat|zijn|is) .{0,45}\\b(uit|aan)\\b"
+          ],
+          "vervolgvraag": "Is er sprake van privacy by design en privacy by default, en hoe zijn die toegepast?"
+        },
+        {
+          "id": "totstandkoming",
+          "titel": "Totstandkoming en keuzes",
+          "voorbeeldzinnen": [
+            "Hoe is dit voorstel tot stand gekomen?",
+            "Waarom hebben we voor deze aanpak gekozen?",
+            "We hebben gekozen voor deze oplossing omdat die al bij andere gemeenten draait."
+          ],
+          "trefwoorden": [
+            "tot stand|totstandkoming",
+            "waarom (op )?deze (manier|aanpak|oplossing)",
+            "gekozen (voor|omdat)",
+            "ontwerpkeuze",
+            "voor deze (aanpak|oplossing|manier) gekozen"
+          ],
+          "vervolgvraag": "Hoe is het voorstel tot stand gekomen, en waarom wordt het op deze manier uitgevoerd?"
+        }
+      ]
+    },
+    {
+      "id": "persoonsgegevens",
+      "titel": "2. Persoonsgegevens",
+      "beschrijving": "Welke persoonsgegevens worden verwerkt, hoe zijn ze geclassificeerd (gewoon, gevoelig, bijzonder, strafrechtelijk, nationaal identificatienummer) en wat is de bron?",
+      "subpunten": [
+        {
+          "id": "overzicht",
+          "titel": "Overzicht van alle persoonsgegevens",
+          "voorbeeldzinnen": [
+            "Welke gegevens van burgers worden er precies vastgelegd?",
+            "Laten we alle persoonsgegevens die we verwerken eens op een rij zetten.",
+            "Wat voor soort gegevens leggen we allemaal vast in het systeem?"
+          ],
+          "trefwoorden": [
+            "welke (persoons)?gegevens",
+            "soorten (persoons)?gegevens",
+            "categorie(ën|en) (persoons)?gegevens",
+            "op een rij"
+          ],
+          "vervolgvraag": "Welke persoonsgegevens worden er allemaal verwerkt?"
+        },
+        {
+          "id": "gewone",
+          "titel": "Gewone persoonsgegevens",
           "voorbeeldzinnen": [
             "We verwerken naam, adres en geboortedatum van de aanvrager.",
-            "Welke gegevens van burgers worden er precies vastgelegd?",
-            "Het gaat om contactgegevens zoals e-mailadres en telefoonnummer."
+            "Het gaat om contactgegevens zoals e-mailadres en telefoonnummer.",
+            "Dat zijn gewone persoonsgegevens met weinig impact op iemands privacy."
           ],
-          "trefwoorden": ["\\bnaam\\b", "\\badres", "geboortedatum", "e-?mailadres", "telefoonnummer"],
-          "vervolgvraag": "Welke categorieën persoonsgegevens worden precies verwerkt?"
+          "trefwoorden": [
+            "gewone persoonsgegevens",
+            "\\bnaam\\b",
+            "\\badres",
+            "geboortedatum",
+            "e-?mailadres",
+            "telefoonnummer",
+            "contactgegevens",
+            "geslacht",
+            "\\bip-?adres",
+            "\\bmac-?adres",
+            "loggegevens",
+            "metadata",
+            "(klant|personeels)nummer",
+            "nationaliteit",
+            "\\bleeftijd",
+            "kvk-?nummer"
+          ],
+          "vervolgvraag": "Welke gewone persoonsgegevens, zoals naam, adres en contactgegevens, worden verwerkt?"
+        },
+        {
+          "id": "gevoelige",
+          "titel": "Gevoelige persoonsgegevens",
+          "voorbeeldzinnen": [
+            "We leggen ook iets vast over de financiële situatie, zoals inkomen of schulden.",
+            "Gebruikers loggen in met een gebruikersnaam en wachtwoord die wij opslaan.",
+            "De app registreert locatiegegevens en berichten tussen gebruikers.",
+            "Het gaat om een kwetsbare groep, dus uitlekken kan tot stigmatisering leiden."
+          ],
+          "trefwoorden": [
+            "gevoelige persoonsgegevens",
+            "financi",
+            "inkomen",
+            "schulden",
+            "uitkering",
+            "wachtwoord",
+            "inloggegevens",
+            "gebruikersnaam",
+            "locatiegegevens",
+            "communicatiegegevens",
+            "kwetsbare",
+            "stigmati",
+            "uitsluiting",
+            "identiteitsfraude",
+            "bankrekening",
+            "vermogen",
+            "kredietwaardig",
+            "loonschaal"
+          ],
+          "vervolgvraag": "Worden er gevoelige gegevens verwerkt, zoals financiële gegevens, inloggegevens, locatie- of communicatiegegevens, of gegevens van kwetsbare groepen?"
         },
         {
           "id": "bijzondere",
-          "titel": "Bijzondere persoonsgegevens",
+          "titel": "Bijzondere persoonsgegevens (art. 9 AVG)",
           "voorbeeldzinnen": [
-            "Er worden ook gezondheidsgegevens verwerkt.",
-            "Zitten er bijzondere persoonsgegevens tussen, zoals religie of etniciteit?",
-            "We registreren of iemand een strafrechtelijk verleden heeft."
+            "Er worden ook gezondheidsgegevens verwerkt, zoals ziekte en verzuim.",
+            "Zitten er bijzondere persoonsgegevens tussen, zoals religie of etnische afkomst?",
+            "Uit de ledenlijst blijkt de politieke voorkeur van mensen.",
+            "Voor toegang gebruiken we een vingerafdruk of gezichtsherkenning."
           ],
-          "trefwoorden": ["bijzondere persoonsgegevens", "gezondheid", "medisch", "religie", "etnici", "strafrecht"],
-          "vervolgvraag": "Zitten er bijzondere of strafrechtelijke persoonsgegevens tussen?"
+          "trefwoorden": [
+            "bijzondere persoonsgegevens",
+            "gezondheid",
+            "medisch",
+            "ziekte",
+            "verzuim",
+            "religie",
+            "geloof",
+            "levensbeschouw",
+            "etnisch",
+            "afkomst\\b",
+            "\\bras\\b",
+            "politieke (voorkeur|opvatting|partij)",
+            "vakbond",
+            "genetisch",
+            "biometrisch",
+            "vingerafdruk",
+            "gezichtsherkenning",
+            "seksuele"
+          ],
+          "vervolgvraag": "Worden er bijzondere persoonsgegevens verwerkt, zoals gezondheid, religie, etnische afkomst, politieke voorkeur, vakbondslidmaatschap, biometrie of seksuele geaardheid?"
         },
         {
-          "id": "bsn",
-          "titel": "Identificerende nummers",
+          "id": "strafrechtelijke",
+          "titel": "Strafrechtelijke persoonsgegevens (art. 10 AVG)",
+          "voorbeeldzinnen": [
+            "We registreren of iemand een strafrechtelijk verleden heeft.",
+            "In het dossier zit soms een proces-verbaal of een sepotbeslissing.",
+            "We vragen een VOG op bij nieuwe medewerkers.",
+            "Er wordt een zwarte lijst bijgehouden van mensen met een gebiedsverbod."
+          ],
+          "trefwoorden": [
+            "strafrecht",
+            "strafba(ar|re)",
+            "veroordel",
+            "verdenking",
+            "verdachte",
+            "proces-?verbaal",
+            "sepot",
+            "strafblad",
+            "\\bvog\\b",
+            "verklaring omtrent (het )?gedrag",
+            "zwarte lijst",
+            "gebiedsverbod",
+            "straatverbod"
+          ],
+          "vervolgvraag": "Worden er strafrechtelijke gegevens verwerkt, zoals veroordelingen, verdenkingen, een VOG, een zwarte lijst of een door de rechter opgelegd verbod?"
+        },
+        {
+          "id": "nationaal-id",
+          "titel": "Nationaal identificatienummer",
           "voorbeeldzinnen": [
             "Gebruiken jullie het burgerservicenummer?",
             "We koppelen de gegevens op basis van het BSN.",
-            "Is het nodig om een identificatienummer op te slaan?"
+            "Van zorgverleners slaan we het BIG-nummer op."
           ],
-          "trefwoorden": ["\\bbsn\\b", "burgerservicenummer", "identificatienummer"],
-          "vervolgvraag": "Wordt het BSN of een ander identificerend nummer gebruikt, en is dat noodzakelijk?"
+          "trefwoorden": [
+            "\\bbsn\\b",
+            "burgerservicenummer",
+            "big-?nummer",
+            "vreemdelingennummer",
+            "onderwijsnummer",
+            "strafrechtketennummer",
+            "identificatienummer"
+          ],
+          "vervolgvraag": "Wordt het BSN of een ander wettelijk identificatienummer verwerkt, zoals een BIG-, vreemdelingen- of onderwijsnummer?"
+        },
+        {
+          "id": "bron",
+          "titel": "Bron van de persoonsgegevens",
+          "voorbeeldzinnen": [
+            "De gegevens vult de betrokkene zelf in.",
+            "We halen de gegevens uit een interne database die door een andere afdeling wordt beheerd.",
+            "Die gegevens zijn afkomstig van een andere organisatie, die ze voor een ander doel verzamelt."
+          ],
+          "trefwoorden": [
+            "\\bbron",
+            "herkomst",
+            "afkomstig",
+            "betrokkene zelf",
+            "zelf in(vullen|gevuld|vult)",
+            "\\bbrp\\b",
+            "basisregistratie",
+            "(in beheer|beheerd door)"
+          ],
+          "vervolgvraag": "Komen de persoonsgegevens direct van de betrokkene of via een andere partij, en met welk doel verwerkt die partij ze?"
+        }
+      ]
+    },
+    {
+      "id": "gegevensverwerking",
+      "titel": "3. Gegevensverwerking",
+      "beschrijving": "Welke gegevensverwerkingen zijn er, welke persoonsgegevens van welke categorieën betrokkenen worden per verwerking verwerkt, en hoe hangen de verwerkingen samen?",
+      "subpunten": [
+        {
+          "id": "verwerkingen",
+          "titel": "Overzicht van de gegevensverwerkingen",
+          "voorbeeldzinnen": [
+            "Welke verwerkingen vinden er allemaal plaats in dit proces?",
+            "De eerste verwerking is het behandelen van een verzoek om informatie.",
+            "Daarna volgt de verwerking van de betaling.",
+            "Laten we het proces stap voor stap doorlopen."
+          ],
+          "trefwoorden": [
+            "welke (gegevens)?verwerkingen|(eerste|tweede|volgende) verwerking",
+            "processtap",
+            "stap voor stap",
+            "welke stappen",
+            "verzoek om informatie",
+            "betaling"
+          ],
+          "vervolgvraag": "Welke gegevensverwerkingen vinden er plaats, en hoe zou je elke verwerking kort omschrijven?"
+        },
+        {
+          "id": "verzamelen-vastleggen",
+          "titel": "Verzamelen en vastleggen",
+          "voorbeeldzinnen": [
+            "De gegevens komen binnen via een webformulier.",
+            "Hoe verzamelen jullie de gegevens van de inwoners?",
+            "De gegevens worden vastgelegd in het zaaksysteem.",
+            "Medewerkers werken de gegevens bij als er iets verandert."
+          ],
+          "trefwoorden": [
+            "formulier",
+            "verzamel",
+            "vastgelegd|vastleggen|vastlegt",
+            "uitvraag",
+            "opgeslagen|opslaan",
+            "bijwerken|bijgewerkt",
+            "wijzig"
+          ],
+          "vervolgvraag": "Hoe worden de gegevens verzameld, vastgelegd en bijgewerkt?"
+        },
+        {
+          "id": "gebruiken-raadplegen",
+          "titel": "Raadplegen, gebruiken en combineren",
+          "voorbeeldzinnen": [
+            "Wie raadpleegt de gegevens tijdens de behandeling?",
+            "We combineren de gegevens met informatie uit een ander bestand.",
+            "De gegevens worden geordend en gestructureerd voor de rapportage."
+          ],
+          "trefwoorden": [
+            "raadple",
+            "opvragen|opgevraagd",
+            "combine",
+            "koppel",
+            "\\borden|geordend",
+            "structure",
+            "aligne"
+          ],
+          "vervolgvraag": "Hoe worden de gegevens geraadpleegd en gebruikt, en worden ze gecombineerd of gekoppeld met andere gegevens?"
+        },
+        {
+          "id": "verstrekken",
+          "titel": "Verstrekken en verspreiden",
+          "voorbeeldzinnen": [
+            "De uitkomst wordt verstrekt aan de aanvrager.",
+            "Stellen we de gegevens ter beschikking aan een andere afdeling?",
+            "Worden er gegevens gepubliceerd of verspreid?"
+          ],
+          "trefwoorden": [
+            "verstrek",
+            "ter beschikking",
+            "verspreid",
+            "publice"
+          ],
+          "vervolgvraag": "Worden gegevens verstrekt, ter beschikking gesteld of verspreid, en bij welke verwerking gebeurt dat?"
+        },
+        {
+          "id": "betrokkenen",
+          "titel": "Categorieën betrokkenen en persoonsgegevens per verwerking",
+          "voorbeeldzinnen": [
+            "Bij deze verwerking gaat het om gegevens van inwoners en van medewerkers.",
+            "Welke persoonsgegevens gebruiken we per verwerking?",
+            "Van welke groepen mensen verwerken we eigenlijk gegevens?"
+          ],
+          "trefwoorden": [
+            "categorie(ën|en) betrokkenen",
+            "(welke|soorten|groepen) betrokkenen",
+            "per (gegevens)?verwerking",
+            "per stap",
+            "welke groepen"
+          ],
+          "vervolgvraag": "Van welke categorieën betrokkenen worden per verwerking welke persoonsgegevens verwerkt?"
+        },
+        {
+          "id": "samenhang",
+          "titel": "Samenhang en stroomschema",
+          "voorbeeldzinnen": [
+            "Is er een stroomschema van het proces?",
+            "We hebben een procesplaat gemaakt waarin alle partijen staan.",
+            "Hoe hangen de verschillende verwerkingen met elkaar samen?",
+            "In de workflow staat ook welke applicatie bij elke stap wordt gebruikt."
+          ],
+          "trefwoorden": [
+            "stroomschema",
+            "proces(plaat|schema|kaart)",
+            "workflow",
+            "input-proces-output",
+            "samenhang",
+            "hangen .* samen",
+            "visualis"
+          ],
+          "vervolgvraag": "Is er een stroomschema van de verwerkingen, met de betrokken partijen, hun AVG-rol en de gebruikte applicaties? Waar is het opgeslagen?"
+        }
+      ]
+    },
+    {
+      "id": "technieken",
+      "titel": "4. Technieken en methoden van de gegevensverwerkingen",
+      "beschrijving": "Op welke wijze en met welke technieken en methoden worden de persoonsgegevens verwerkt? In het bijzonder: (semi-)geautomatiseerde besluitvorming, profilering, cloudoplossing, AI en algoritmen, big data.",
+      "subpunten": [
+        {
+          "id": "wijze",
+          "titel": "Wijze van verwerken en gebruikte technieken",
+          "voorbeeldzinnen": [
+            "Met welke software worden de gegevens verwerkt?",
+            "We gebruiken een applicatie die de aanvragen automatisch klaarzet voor de behandelaar.",
+            "Welke technieken en methoden zitten er achter het systeem?"
+          ],
+          "trefwoorden": [
+            "techniek",
+            "methode",
+            "\\bsoftware",
+            "applicatie",
+            "hoe werkt (het|de|dat)"
+          ],
+          "vervolgvraag": "Op welke wijze en met welke technieken, software of methoden worden de persoonsgegevens verwerkt?"
+        },
+        {
+          "id": "geautomatiseerde-besluitvorming",
+          "titel": "(Semi-)geautomatiseerde besluitvorming",
+          "voorbeeldzinnen": [
+            "Neemt het systeem zelf een besluit, of kijkt er altijd een medewerker naar?",
+            "Aanvragen die niet aan de voorwaarden voldoen worden automatisch afgewezen.",
+            "De medewerker neemt het advies van het systeem eigenlijk altijd over."
+          ],
+          "trefwoorden": [
+            "geautomatiseerd",
+            "automatisch (besl|afgewezen|afwijz|toegekend|toeken|goedgekeurd)",
+            "menselijke tussenkomst",
+            "zonder tussenkomst",
+            "besluitvorming",
+            "rechtsgevolg",
+            "systeem.{0,25}besl",
+            "advies van het systeem"
+          ],
+          "vervolgvraag": "Is er sprake van (semi-)geautomatiseerde besluitvorming, en heeft een mens daarbij nog betekenisvolle invloed op de uitkomst?"
+        },
+        {
+          "id": "profilering",
+          "titel": "Profilering",
+          "voorbeeldzinnen": [
+            "Het systeem maakt een risicoprofiel van elke aanvrager.",
+            "Op basis van kenmerken krijgen mensen een risicoscore.",
+            "We voorspellen welke inwoners extra ondersteuning nodig hebben."
+          ],
+          "trefwoorden": [
+            "profiler",
+            "risico(profiel|score)",
+            "\\bprofiel",
+            "scoren|score\\b",
+            "voorspel",
+            "inschatting van (het )?(gedrag|risico)"
+          ],
+          "vervolgvraag": "Worden persoonlijke kenmerken gebruikt om mensen te beoordelen, in te delen of hun gedrag te voorspellen (profilering)?"
+        },
+        {
+          "id": "cloudoplossing",
+          "titel": "Cloudoplossing",
+          "voorbeeldzinnen": [
+            "We gebruiken een clouddienst van een grote leverancier.",
+            "Draait de applicatie in de cloud?",
+            "Het is een SaaS-oplossing waar we via de browser op inloggen.",
+            "De bestanden staan in Microsoft 365."
+          ],
+          "trefwoorden": [
+            "cloud",
+            "\\bsaas\\b",
+            "software as a service",
+            "azure",
+            "\\baws\\b",
+            "google cloud",
+            "(microsoft|office) 365"
+          ],
+          "vervolgvraag": "Wordt er een cloudoplossing gebruikt, welke is het en waarvoor wordt die ingezet?"
+        },
+        {
+          "id": "algoritme-ai",
+          "titel": "Algoritmen en kunstmatige intelligentie",
+          "voorbeeldzinnen": [
+            "Er zit een algoritme achter dat de aanvragen sorteert.",
+            "Gebruiken we AI of machine learning in dit proces?",
+            "Het model is getraind op historische dossiers.",
+            "Valt dit onder de AI-verordening als AI-systeem?"
+          ],
+          "trefwoorden": [
+            "algoritme",
+            "kunstmatige intelligentie",
+            "\\bai\\b",
+            "\\bai-",
+            "machine learning",
+            "taalmodel",
+            "chatgpt|copilot",
+            "getraind|trainen",
+            "ai act|ai-verordening"
+          ],
+          "vervolgvraag": "Wordt er een algoritme of AI ingezet? Wat doet het, en is het een AI-systeem in de zin van de AI-verordening?"
+        },
+        {
+          "id": "big-data",
+          "titel": "Big data-verwerking",
+          "voorbeeldzinnen": [
+            "We analyseren grote hoeveelheden gegevens uit verschillende bronnen.",
+            "Er worden datasets gecombineerd om patronen te ontdekken.",
+            "Het gaat om data-analyse op de hele populatie."
+          ],
+          "trefwoorden": [
+            "big data",
+            "grote hoeveelhe(den|id)",
+            "dataset",
+            "data-?analyse",
+            "datamining",
+            "patronen"
+          ],
+          "vervolgvraag": "Is er sprake van big data-verwerking, zoals analyse van grote hoeveelheden gegevens uit verschillende bronnen?"
+        }
+      ]
+    },
+    {
+      "id": "verwerkingsdoeleinden",
+      "titel": "5. Verwerkingsdoeleinden",
+      "beschrijving": "Wat is per gegevensverwerking het doel? Een verwerkingsdoeleinde is welbepaald, uitdrukkelijk omschreven en gerechtvaardigd, en per verwerking is er één primair doel.",
+      "subpunten": [
+        {
+          "id": "doel",
+          "titel": "Doel per gegevensverwerking",
+          "voorbeeldzinnen": [
+            "Waarvoor gebruiken we deze gegevens precies?",
+            "Het doel is het innen van vorderingen.",
+            "We verwerken de gegevens om Awb-besluiten voor te bereiden.",
+            "De camera's zijn bedoeld voor het beveiligen van het gebouw."
+          ],
+          "trefwoorden": [
+            "\\bdoel\\b",
+            "doeleind",
+            "waarvoor",
+            "bedoeld (voor|om)",
+            "beoogd"
+          ],
+          "vervolgvraag": "Wat is het doel van elke gegevensverwerking, dus welk resultaat wil je ermee bereiken?"
+        },
+        {
+          "id": "afbakening",
+          "titel": "Welbepaald, uitdrukkelijk omschreven en gerechtvaardigd",
+          "voorbeeldzinnen": [
+            "Is het doel concreet genoeg omschreven?",
+            "'Beleid verbeteren' is eigenlijk te vaag als doel.",
+            "Waarom is dit doel gerechtvaardigd voor onze organisatie?"
+          ],
+          "trefwoorden": [
+            "welbepaald",
+            "uitdrukkelijk omschreven",
+            "gerechtvaardigd(?! belang)",
+            "concreet",
+            "specifiek",
+            "omschreven",
+            "afbaken|afgebakend",
+            "te (breed|vaag|algemeen)"
+          ],
+          "vervolgvraag": "Is elk doel concreet en uitdrukkelijk omschreven, en waarom is het gerechtvaardigd?"
+        },
+        {
+          "id": "meerdere-doelen",
+          "titel": "Eén primair doel per verwerking",
+          "voorbeeldzinnen": [
+            "We willen de gegevens ook voor een tweede doel gebruiken.",
+            "Deze verwerking dient eigenlijk meerdere doelen tegelijk.",
+            "Moeten we dat als een aparte verwerking beschrijven?"
+          ],
+          "trefwoorden": [
+            "(meerdere|verschillende|twee) doel",
+            "(tweede|nog een|extra) doel",
+            "primai?re? doel",
+            "aparte (gegevens)?verwerking"
+          ],
+          "vervolgvraag": "Heeft elke verwerking één primair doel? Komt er een extra doel bij, dan is dat een aparte verwerking."
+        }
+      ]
+    },
+    {
+      "id": "betrokken-partijen",
+      "titel": "6. Betrokken partijen",
+      "beschrijving": "Welke partijen zijn per gegevensverwerking betrokken, in welke rol (verwerkingsverantwoordelijke, gezamenlijke verwerkingsverantwoordelijke, verwerker, sub-verwerker, verstrekker, ontvanger, derde), en welke functionarissen of afdelingen krijgen toegang tot welke gegevens?",
+      "subpunten": [
+        {
+          "id": "partijen",
+          "titel": "Alle betrokken partijen per verwerking",
+          "voorbeeldzinnen": [
+            "Welke partijen zijn er allemaal betrokken bij dit proces?",
+            "Bij de eerste verwerking zijn de gemeente en de leverancier betrokken.",
+            "Laten we per verwerking de organisaties op een rij zetten."
+          ],
+          "trefwoorden": [
+            "welke (partijen|organisaties)",
+            "betrokken partijen",
+            "\\bpartijen\\b"
+          ],
+          "vervolgvraag": "Welke partijen zijn er bij elke gegevensverwerking betrokken?"
+        },
+        {
+          "id": "verantwoordelijke",
+          "titel": "Verwerkingsverantwoordelijke",
+          "voorbeeldzinnen": [
+            "Wie is er verantwoordelijk voor deze verwerking?",
+            "De minister is formeel verwerkingsverantwoordelijke, maar het is gemandateerd aan de directeur.",
+            "Wie bepaalt het doel en de middelen van de verwerking?"
+          ],
+          "trefwoorden": [
+            "verwerkingsverantwoordelijke",
+            "wie is (er )?verantwoordelijk",
+            "verantwoordelijk voor (de|deze) (gegevens)?verwerking",
+            "mandaat|gemandateerd",
+            "\\bminister\\b",
+            "directeur",
+            "doel en (de )?middelen"
+          ],
+          "vervolgvraag": "Wie is verwerkingsverantwoordelijke, en aan wie is de bevoegdheid gemandateerd?"
+        },
+        {
+          "id": "gezamenlijk",
+          "titel": "Gezamenlijke verwerkingsverantwoordelijke",
+          "voorbeeldzinnen": [
+            "Zijn we samen met een andere organisatie verantwoordelijk?",
+            "Het proces kan niet doorgaan zonder de samenwerking met de andere organisatie.",
+            "We moeten onderling vastleggen wie waarvoor aansprakelijk is."
+          ],
+          "trefwoorden": [
+            "gezamenlijk(e)? (verwerkings)?verantwoordelijk",
+            "samen .{0,30}verantwoordelijk",
+            "onlosmakelijk",
+            "onderling (vastleggen|vastgelegd|afspreken|afgesproken)",
+            "aansprakelijk",
+            "zonder (de )?samenwerking"
+          ],
+          "vervolgvraag": "Bepalen meerdere organisaties samen het doel en de middelen? Zo ja, is vastgelegd wie waarvoor verantwoordelijk en aansprakelijk is?"
+        },
+        {
+          "id": "verwerker",
+          "titel": "Verwerker",
+          "voorbeeldzinnen": [
+            "Een externe leverancier host de applicatie voor ons.",
+            "Hebben we een verwerkersovereenkomst met die partij?",
+            "De leverancier verwerkt de gegevens alleen in onze opdracht en volgens onze instructies."
+          ],
+          "trefwoorden": [
+            "\\bverwerker\\b",
+            "verwerkersovereenkomst",
+            "leverancier",
+            "\\bhost",
+            "in (onze )?opdracht",
+            "onder instructie|(onze|volgens) instructies"
+          ],
+          "vervolgvraag": "Welke verwerkers verwerken gegevens in opdracht van de verwerkingsverantwoordelijke, en zijn er verwerkersovereenkomsten?"
+        },
+        {
+          "id": "sub-verwerker",
+          "titel": "Sub-verwerker",
+          "voorbeeldzinnen": [
+            "De leverancier gebruikt zelf weer een hostingpartij.",
+            "Zijn er sub-verwerkers die de leverancier inschakelt?",
+            "Die partij is eigenlijk de verwerker van onze verwerker."
+          ],
+          "trefwoorden": [
+            "sub-?verwerker",
+            "hosting(partij)?",
+            "onderaannemer",
+            "verwerker van (de|onze) verwerker",
+            "(zelf|ook) weer .{0,20}(partij|leverancier)"
+          ],
+          "vervolgvraag": "Schakelt de verwerker zelf weer partijen in (sub-verwerkers), zoals een hostingpartij?"
+        },
+        {
+          "id": "verstrekker",
+          "titel": "Verstrekker",
+          "voorbeeldzinnen": [
+            "Wij verstrekken de gegevens aan een andere verwerkingsverantwoordelijke.",
+            "De gegevens komen van een andere overheidsorganisatie die ze aan ons verstrekt.",
+            "Is er sprake van een formele verstrekking aan een andere organisatie?"
+          ],
+          "trefwoorden": [
+            "verstrekker",
+            "verstrekking",
+            "andere verwerkingsverantwoordelijke",
+            "verstrek\\w* aan (een )?andere"
+          ],
+          "vervolgvraag": "Worden gegevens formeel verstrekt van de ene verwerkingsverantwoordelijke aan de andere? Wie is dan de verstrekker?"
+        },
+        {
+          "id": "ontvangers",
+          "titel": "Ontvanger",
+          "voorbeeldzinnen": [
+            "Met wie delen we deze gegevens?",
+            "De gegevens worden doorgestuurd naar de andere betrokken partij.",
+            "Wie ontvangt de gegevens binnen het proces?"
+          ],
+          "trefwoorden": [
+            "\\bdelen\\b",
+            "gedeeld",
+            "doorgestuurd",
+            "ontvanger|ontvangt (de|deze|die) gegevens"
+          ],
+          "vervolgvraag": "Met welke partijen worden de persoonsgegevens gedeeld?"
+        },
+        {
+          "id": "derde",
+          "titel": "Derde",
+          "voorbeeldzinnen": [
+            "Krijgen derden toegang tot de gegevens?",
+            "Er is een derde partij die belang heeft bij deze verwerking.",
+            "We verwerken dit op basis van het gerechtvaardigd belang van een derde."
+          ],
+          "trefwoorden": [
+            "\\bderden\\b",
+            "derde partij",
+            "belang van (een )?derde"
+          ],
+          "vervolgvraag": "Zijn er derden betrokken, dus partijen die geen verantwoordelijke of verwerker zijn maar wel belang hebben bij de verwerking of de gegevens ontvangen?"
+        },
+        {
+          "id": "toegang",
+          "titel": "Toegang van functionarissen en afdelingen",
+          "voorbeeldzinnen": [
+            "Welke afdelingen krijgen toegang tot de gegevens?",
+            "Alleen de behandelaars van het team kunnen het hele dossier inzien.",
+            "Er zijn rollen en rechten ingesteld per functie."
+          ],
+          "trefwoorden": [
+            "\\btoegang",
+            "afdeling",
+            "functionaris(sen)?(?! (voor )?gegevensbescherming)",
+            "autorisat|geautoriseerd",
+            "rollen en rechten",
+            "dossier\\w* inzien"
+          ],
+          "vervolgvraag": "Welke functionarissen of afdelingen binnen de partijen krijgen toegang tot welke persoonsgegevens, van welke categorieën betrokkenen?"
+        }
+      ]
+    },
+    {
+      "id": "belangen",
+      "titel": "7. Belangen bij de gegevensverwerkingen",
+      "beschrijving": "Welke belangen hebben de betrokken partijen en de betrokkenen bij de gegevensverwerkingen, en is de mening van betrokkenen of hun vertegenwoordigers gevraagd?",
+      "subpunten": [
+        {
+          "id": "belangen-partijen",
+          "titel": "Belangen van de betrokken partijen",
+          "voorbeeldzinnen": [
+            "Welk belang heeft de gemeente bij deze verwerking?",
+            "De leverancier heeft er ook baat bij, want die wil het product verbeteren.",
+            "Wat levert dit de organisatie op?"
+          ],
+          "trefwoorden": [
+            "belangen",
+            "belang (bij|hebben|heeft)",
+            "welk belang",
+            "baat bij",
+            "wat levert .{0,30}op",
+            "voordeel"
+          ],
+          "vervolgvraag": "Welke belangen hebben de verschillende betrokken partijen bij de gegevensverwerkingen?"
+        },
+        {
+          "id": "belang-betrokkenen",
+          "titel": "Belang van de betrokkenen",
+          "voorbeeldzinnen": [
+            "Wat is het belang van de inwoners zelf bij deze verwerking?",
+            "Wat betekent dit voor de burger wiens gegevens we gebruiken?",
+            "Voor de aanvrager is het fijn dat de aanvraag sneller wordt afgehandeld."
+          ],
+          "trefwoorden": [
+            "belang van (de )?(betrokkenen|burgers?|inwoners?|aanvragers?|cliënten|medewerkers)",
+            "wat betekent (dit|dat|het) voor (de )?(betrokkenen?|burgers?|inwoners?|aanvragers?)",
+            "voor de (betrokkene|burger|inwoner|aanvrager) (is|betekent)"
+          ],
+          "vervolgvraag": "Wat is het belang van de betrokkenen zelf bij de verwerking, en wat betekent die voor hen?"
+        },
+        {
+          "id": "mening-betrokkenen",
+          "titel": "Mening van betrokkenen of hun vertegenwoordigers",
+          "voorbeeldzinnen": [
+            "Hebben we de betrokkenen gevraagd wat ze ervan vinden?",
+            "De ondernemingsraad moet hier ook over meedenken.",
+            "We kunnen een cliëntenraad of inwonerspanel om hun mening vragen.",
+            "Het is niet relevant om betrokkenen te vragen, omdat het om een wettelijke taak gaat."
+          ],
+          "trefwoorden": [
+            "\\bmening",
+            "vertegenwoordig",
+            "ondernemingsraad|\\bor\\b",
+            "cliëntenraad|adviesraad|inwonerspanel|klankbord",
+            "inspraak",
+            "enquête",
+            "gevraagd wat .{0,20}vinden",
+            "niet relevant"
+          ],
+          "vervolgvraag": "Is de mening van betrokkenen of hun vertegenwoordigers gevraagd? Zo niet, waarom is dat niet relevant?"
+        }
+      ]
+    },
+    {
+      "id": "verwerkingslocaties",
+      "titel": "8. Verwerkingslocaties",
+      "beschrijving": "In welke landen vinden de gegevensverwerkingen plaats? Bij verwerking buiten de Europese Economische Ruimte (EU plus IJsland, Liechtenstein en Noorwegen): welk doorgiftemechanisme en welke aanvullende maatregelen, en is een DTIA nodig?",
+      "subpunten": [
+        {
+          "id": "landen",
+          "titel": "Landen en locaties van de verwerking",
+          "voorbeeldzinnen": [
+            "In welke landen worden de gegevens verwerkt?",
+            "De gegevens staan in een datacenter in Nederland.",
+            "Draait dit op eigen servers of bij een externe partij?",
+            "Alles blijft binnen de Europese Economische Ruimte."
+          ],
+          "trefwoorden": [
+            "welke? land",
+            "\\bnederland\\b",
+            "server",
+            "datacenter",
+            "on-?premise",
+            "binnen de (eu|eer|europese)",
+            "europese economische ruimte",
+            "\\beer\\b"
+          ],
+          "vervolgvraag": "In welke landen vinden de gegevensverwerkingen plaats, en waar staan de servers?"
+        },
+        {
+          "id": "buiten-eu",
+          "titel": "Doorgifte buiten de EER",
+          "voorbeeldzinnen": [
+            "Gaan er gegevens naar landen buiten de Europese Economische Ruimte?",
+            "De leverancier heeft ook een vestiging in de Verenigde Staten.",
+            "De helpdesk van de leverancier zit in India en kan bij de gegevens."
+          ],
+          "trefwoorden": [
+            "buiten de (eu|eer|europese)",
+            "verenigde staten|amerika|\\bvs\\b",
+            "\\bindia\\b|\\bchina\\b|verenigd koninkrijk",
+            "(internationale )?doorgifte",
+            "derde land"
+          ],
+          "vervolgvraag": "Worden gegevens doorgegeven aan of benaderd vanuit landen buiten de EER?"
+        },
+        {
+          "id": "doorgiftemechanisme",
+          "titel": "Doorgiftemechanisme",
+          "voorbeeldzinnen": [
+            "Is er een adequaatheidsbesluit voor dat land?",
+            "Zijn er standaardcontractbepalingen afgesproken voor de doorgifte?",
+            "De leverancier werkt met Binding Corporate Rules.",
+            "Valt de leverancier onder het Data Privacy Framework?"
+          ],
+          "trefwoorden": [
+            "doorgiftemechanisme",
+            "adequaatheid",
+            "binding corporate rules|\\bbcr",
+            "standaard ?contract|modelcontract|\\bscc",
+            "artikel (46|49)",
+            "data privacy framework|\\bdpf\\b"
+          ],
+          "vervolgvraag": "Welk doorgiftemechanisme is van toepassing: adequaatheidsbesluit, BCR, standaardcontractbepalingen of een uitzondering van artikel 49 AVG?"
+        },
+        {
+          "id": "dtia",
+          "titel": "Aanvullende maatregelen en DTIA",
+          "voorbeeldzinnen": [
+            "Moeten we een data transfer impact assessment uitvoeren?",
+            "Welke aanvullende maatregelen nemen we voor de doorgifte?",
+            "De gegevens worden versleuteld met een sleutel die wij zelf beheren."
+          ],
+          "trefwoorden": [
+            "\\bdtia\\b",
+            "transfer impact",
+            "aanvullende maatregel",
+            "(eigen|zelf) .{0,20}sleutel|sleutelbeheer",
+            "sleutel .{0,20}zelf"
+          ],
+          "vervolgvraag": "Zijn er aanvullende maatregelen voor de doorgifte, en is een data transfer impact assessment (DTIA) nodig?"
+        },
+        {
+          "id": "cloudregio",
+          "titel": "Cloudregio en hosting",
+          "voorbeeldzinnen": [
+            "Welke cloudregio is er gekozen?",
+            "De clouddienst draait in de regio West-Europa.",
+            "In welk datacenter van de leverancier staan onze gegevens?"
+          ],
+          "trefwoorden": [
+            "\\bregio\\b",
+            "cloudregio",
+            "(west|noord)-europa",
+            "eu data boundary"
+          ],
+          "vervolgvraag": "In welke regio of welk datacenter draait de clouddienst?"
+        }
+      ]
+    },
+    {
+      "id": "juridisch-kader",
+      "titel": "9. Juridisch en beleidsmatig kader",
+      "beschrijving": "Welke wet- en regelgeving en welk beleid kunnen gevolgen hebben voor de gegevensverwerkingen? De AVG en de Richtlijn hoeven niet genoemd te worden.",
+      "subpunten": [
+        {
+          "id": "wetgeving",
+          "titel": "Wet- en regelgeving",
+          "voorbeeldzinnen": [
+            "Welke wetten zijn er nog meer van toepassing op deze verwerking?",
+            "Dit valt onder de Participatiewet, artikel 64.",
+            "De Archiefwet bepaalt hoe lang we de stukken moeten bewaren.",
+            "Moeten we hier ook rekening houden met de Wet open overheid?"
+          ],
+          "trefwoorden": [
+            "\\bwet(ten)?\\b",
+            "wetgeving|regelgeving",
+            "\\w+wet\\b",
+            "artikel \\d+ lid",
+            "\\blid \\d",
+            "\\bawb\\b|algemene wet bestuursrecht",
+            "\\buavg\\b|uitvoeringswet",
+            "\\bwoo\\b",
+            "\\bwmo\\b",
+            "algemene maatregel van bestuur|\\bamvb\\b|ministeriële regeling"
+          ],
+          "vervolgvraag": "Welke wet- en regelgeving, naast de AVG, heeft gevolgen voor de verwerking? Noem de officiële naam en het artikel."
+        },
+        {
+          "id": "beleid",
+          "titel": "Beleid",
+          "voorbeeldzinnen": [
+            "Is er intern beleid dat hierop van toepassing is?",
+            "Volgens het rijksbrede cloudbeleid moeten we eerst een risicoafweging maken.",
+            "De BIO stelt eisen aan de beveiliging van dit systeem.",
+            "Ons privacybeleid zegt dat we dit niet zomaar mogen delen."
+          ],
+          "trefwoorden": [
+            "\\bbeleid",
+            "(rijks|cloud|privacy|informatiebeveiligings)beleid",
+            "\\bbio\\b|baseline informatiebeveiliging",
+            "handreiking",
+            "beleidsregel"
+          ],
+          "vervolgvraag": "Welk beleid, intern of rijksbreed, heeft gevolgen voor de verwerking?"
+        },
+        {
+          "id": "gevolgen-kader",
+          "titel": "Gevolgen van het kader voor de verwerking",
+          "voorbeeldzinnen": [
+            "Wat betekent die wet concreet voor hoe we de gegevens verwerken?",
+            "De wet schrijft voor dat we deze gegevens moeten vastleggen.",
+            "Volgens de regels mogen we dit niet met andere organisaties delen."
+          ],
+          "trefwoorden": [
+            "schrijft voor",
+            "wet .{0,30}(verplicht|bepaalt|betekent)",
+            "volgens de (wet|regels|regelgeving)",
+            "verplicht ons",
+            "betekent (die|deze|de) (wet|regel)"
+          ],
+          "vervolgvraag": "Welke gevolgen hebben deze wetten en dit beleid concreet voor de gegevensverwerkingen?"
+        }
+      ]
+    },
+    {
+      "id": "bewaartermijnen",
+      "titel": "10. Bewaartermijnen",
+      "beschrijving": "Wat zijn de bewaartermijnen per gegevensverwerking en doel, waarom zijn ze niet langer dan strikt noodzakelijk, wie ziet erop toe en wat gebeurt er aan het einde (vernietiging of archivering)?",
+      "subpunten": [
+        {
+          "id": "bewaartermijn",
+          "titel": "Bewaartermijn per verwerking",
+          "voorbeeldzinnen": [
+            "Hoe lang bewaren we deze gegevens?",
+            "De aanvraaggegevens bewaren we twee jaar na afhandeling.",
+            "Er is nog geen bewaartermijn afgesproken.",
+            "Gelden er verschillende termijnen voor verschillende gegevens?"
+          ],
+          "trefwoorden": [
+            "bewaartermijn",
+            "bewaren|bewaard",
+            "hoe lang",
+            "\\btermijn",
+            "(\\d+|een|twee|drie|vijf|tien) (jaar|maanden|weken)"
+          ],
+          "vervolgvraag": "Wat is de bewaartermijn van de persoonsgegevens per gegevensverwerking en doel?"
+        },
+        {
+          "id": "motivering-termijn",
+          "titel": "Niet langer dan strikt noodzakelijk",
+          "voorbeeldzinnen": [
+            "Waarom moeten we het zo lang bewaren?",
+            "Na afhandeling van het bezwaar hebben we de gegevens niet meer nodig.",
+            "Is die termijn niet langer dan strikt noodzakelijk voor het doel?"
+          ],
+          "trefwoorden": [
+            "niet langer dan",
+            "waarom .{0,20}zo lang",
+            "te lang",
+            "niet meer nodig",
+            "strikt noodzakelijk"
+          ],
+          "vervolgvraag": "Waarom is de bewaartermijn niet langer dan strikt noodzakelijk voor het doel?"
+        },
+        {
+          "id": "toezicht-termijn",
+          "titel": "Toezicht op de bewaartermijn",
+          "voorbeeldzinnen": [
+            "Wie ziet erop toe dat de gegevens op tijd worden verwijderd?",
+            "De informatiebeheerder controleert jaarlijks of de termijnen worden nageleefd.",
+            "Wie is eigenaar van het opschonen?"
+          ],
+          "trefwoorden": [
+            "toeziet|toezicht (op|houdt)|ziet erop toe",
+            "wie (controleert|bewaakt)",
+            "informatiebeheer|records ?manage",
+            "opschon",
+            "nageleefd"
+          ],
+          "vervolgvraag": "Wie ziet toe op de bewaartermijn en op de vernietiging of archivering aan het einde?"
+        },
+        {
+          "id": "vernietiging-archivering",
+          "titel": "Vernietiging of archivering",
+          "voorbeeldzinnen": [
+            "Na afloop worden de gegevens automatisch vernietigd.",
+            "Volgens de selectielijst moeten deze stukken blijvend bewaard worden.",
+            "Worden de dossiers gearchiveerd of verwijderd?"
+          ],
+          "trefwoorden": [
+            "vernietig",
+            "verwijder",
+            "archiv|archief|gearchiveerd",
+            "selectielijst",
+            "blijvend bewaard|blijvend te bewaren",
+            "waardering en selectie"
+          ],
+          "vervolgvraag": "Wat gebeurt er aan het einde van de bewaartermijn: worden de gegevens vernietigd of gearchiveerd, en volgens welke selectielijst?"
+        }
+      ]
+    },
+    {
+      "id": "rechtsgrond",
+      "titel": "11. Rechtsgrond",
+      "beschrijving": "Op welke rechtsgrond rust elke gegevensverwerking (per verwerking één, de sterkste), ook die met bijzondere persoonsgegevens, en hoe wordt aan de voorwaarden van die rechtsgrond voldaan?",
+      "subpunten": [
+        {
+          "id": "grondslag",
+          "titel": "Rechtsgrond per verwerking",
+          "voorbeeldzinnen": [
+            "Wat is de grondslag voor deze verwerking?",
+            "Op welke rechtsgrond baseren we dit?",
+            "Per verwerking kiezen we de sterkste rechtsgrond."
+          ],
+          "trefwoorden": [
+            "grondslag",
+            "rechtsgrond",
+            "rechtmatig",
+            "sterkste"
+          ],
+          "vervolgvraag": "Op welke rechtsgrond rust elke gegevensverwerking, ook de verwerkingen met bijzondere persoonsgegevens?"
+        },
+        {
+          "id": "toestemming",
+          "titel": "Toestemming",
+          "voorbeeldzinnen": [
+            "Is toestemming hier wel de juiste grondslag?",
+            "Kunnen inwoners wel vrij toestemming geven aan de overheid?",
+            "Bij kinderen onder de zestien moeten de ouders toestemming geven.",
+            "Mensen kunnen hun toestemming altijd weer intrekken."
+          ],
+          "trefwoorden": [
+            "toestemming",
+            "ondubbelzinnig",
+            "vrij(elijk)? .{0,15}(gegeven|geven)",
+            "(jonger dan|onder de) (16|zestien)",
+            "wettelijke? vertegenwoordiger",
+            "intrek"
+          ],
+          "vervolgvraag": "Wordt toestemming gebruikt? Zo ja, hoe is die vrij, ondubbelzinnig en specifiek gegeven, ook gezien de verhouding tussen overheid en burger of werkgever en werknemer?"
+        },
+        {
+          "id": "overeenkomst",
+          "titel": "Uitvoering van een overeenkomst",
+          "voorbeeldzinnen": [
+            "Is er een overeenkomst met de betrokkene?",
+            "De verwerking is nodig om de arbeidsovereenkomst uit te voeren.",
+            "Zonder deze gegevens kunnen we het contract niet afsluiten."
+          ],
+          "trefwoorden": [
+            "(?<!verwerkers)overeenkomst",
+            "\\bcontract\\b|contractue"
+          ],
+          "vervolgvraag": "Is de verwerking noodzakelijk voor een overeenkomst met de betrokkene? Om wat voor overeenkomst gaat het?"
+        },
+        {
+          "id": "wettelijke-verplichting",
+          "titel": "Wettelijke verplichting",
+          "voorbeeldzinnen": [
+            "We doen dit op basis van een wettelijke verplichting.",
+            "De wet verplicht ons om deze gegevens te registreren.",
+            "Het valt onder onze zorgplicht als werkgever."
+          ],
+          "trefwoorden": [
+            "wettelijke verplichting",
+            "zorgplicht",
+            "verplicht ons|verplicht (zijn|is) om"
+          ],
+          "vervolgvraag": "Rust er een wettelijke verplichting op de verwerkingsverantwoordelijke? Welke EU- of Nederlandse wetsbepaling is van toepassing?"
+        },
+        {
+          "id": "vitaal-belang",
+          "titel": "Vitaal belang",
+          "voorbeeldzinnen": [
+            "Het leven van de betrokkene is in gevaar en hij kan zelf geen toestemming geven.",
+            "In een noodsituatie delen we de medische gegevens met de hulpdiensten."
+          ],
+          "trefwoorden": [
+            "vitaal belang",
+            "levensbedreigend",
+            "leven .{0,30}in gevaar",
+            "noodsituatie"
+          ],
+          "vervolgvraag": "Is er sprake van een vitaal belang, dus is iemands leven of gezondheid in gevaar terwijl die persoon geen toestemming kan geven?"
+        },
+        {
+          "id": "algemeen-belang",
+          "titel": "Taak van algemeen belang",
+          "voorbeeldzinnen": [
+            "Dit is een taak van algemeen belang die bij wet aan ons is opgedragen.",
+            "Het hoort bij onze publieke taak als gemeente.",
+            "We voeren hier een wettelijke taak uit in het kader van openbaar gezag."
+          ],
+          "trefwoorden": [
+            "algemeen belang",
+            "publieke taak",
+            "wettelijke taak",
+            "openbaar gezag"
+          ],
+          "vervolgvraag": "Is de verwerking noodzakelijk voor een taak van algemeen belang of openbaar gezag? Uit welke EU- of Nederlandse wetsbepaling blijkt die taak?"
+        },
+        {
+          "id": "gerechtvaardigd-belang",
+          "titel": "Gerechtvaardigd belang en belangenafweging",
+          "voorbeeldzinnen": [
+            "Kunnen we ons beroepen op gerechtvaardigd belang?",
+            "Als overheid mogen we dat niet gebruiken voor onze publieke taak.",
+            "We moeten een belangenafweging maken: wegen de belangen van de betrokkene zwaarder?"
+          ],
+          "trefwoorden": [
+            "gerechtvaardigd belang",
+            "belangenafweging",
+            "zwaarder (wegen|weegt)"
+          ],
+          "vervolgvraag": "Wordt gerechtvaardigd belang gebruikt? Dat kan niet voor de publieke taak van een overheidsorgaan. Zo ja, wat is de belangenafweging?"
+        }
+      ]
+    },
+    {
+      "id": "bijzondere-gegevens",
+      "titel": "12. Bijzondere persoonsgegevens, strafrechtelijke persoonsgegevens en nationale identificatienummers",
+      "beschrijving": "Het verwerken van bijzondere en strafrechtelijke persoonsgegevens is in principe verboden. Welke wettelijke uitzondering op het verwerkingsverbod geldt, en is het verwerken van een nationaal identificatienummer toegestaan?",
+      "subpunten": [
+        {
+          "id": "uitzondering-bijzonder",
+          "titel": "Uitzondering voor bijzondere persoonsgegevens",
+          "voorbeeldzinnen": [
+            "Welke doorbrekingsgrond geldt er voor de gezondheidsgegevens?",
+            "Er is uitdrukkelijke toestemming gegeven voor het verwerken van deze gegevens.",
+            "Mogen we die bijzondere persoonsgegevens eigenlijk wel verwerken?",
+            "Valt dit onder een uitzondering op het verwerkingsverbod uit de UAVG?"
+          ],
+          "trefwoorden": [
+            "doorbrekingsgrond",
+            "uitzondering(sgrond)? .{0,60}(bijzonder|gezondheid|medisch|religie|etnisch|biometr)",
+            "verwerkingsverbod",
+            "artikel 9 lid 2",
+            "uitdrukkelijke toestemming",
+            "zwaarwegend algemeen belang",
+            "kennelijk openbaar",
+            "mogen we .{0,40}(bijzondere|gezondheid|medische)"
+          ],
+          "vervolgvraag": "Worden er bijzondere persoonsgegevens verwerkt? Zo ja, welke wettelijke uitzondering op het verwerkingsverbod is van toepassing?"
+        },
+        {
+          "id": "uitzondering-strafrechtelijk",
+          "titel": "Uitzondering voor strafrechtelijke persoonsgegevens",
+          "voorbeeldzinnen": [
+            "Mogen we die strafrechtelijke gegevens wel vastleggen?",
+            "Strafrechtelijke gegevens mogen alleen onder toezicht van de overheid worden verwerkt.",
+            "Welke uitzondering in de UAVG geldt voor het verwerken van de VOG-gegevens?"
+          ],
+          "trefwoorden": [
+            "artikel 10",
+            "onder toezicht van de overheid",
+            "mogen we .{0,40}(strafrecht|vog|veroordel)",
+            "strafrechtelijke gegevens mogen",
+            "uitzondering(sgrond)? .{0,60}(strafrecht|vog|veroordel)"
+          ],
+          "vervolgvraag": "Worden er strafrechtelijke persoonsgegevens verwerkt? Zo ja, op welke wettelijke uitzondering is dat gebaseerd?"
+        },
+        {
+          "id": "bsn-toegestaan",
+          "titel": "Toegestaan gebruik van het nationaal identificatienummer",
+          "voorbeeldzinnen": [
+            "Mogen we het BSN hier eigenlijk wel gebruiken?",
+            "Het BSN gebruiken we alleen ter uitvoering van de wet die dat voorschrijft.",
+            "Is er een wettelijke basis voor het gebruik van het burgerservicenummer?"
+          ],
+          "trefwoorden": [
+            "mogen we .{0,30}(bsn|burgerservicenummer)",
+            "(bsn|burgerservicenummer) .{0,40}(toegestaan|mag|wettelijke basis|uitvoering van)",
+            "wettelijke basis voor (het )?(gebruik|bsn)",
+            "46 uavg",
+            "\\bwabb\\b|wet algemene bepalingen burgerservicenummer"
+          ],
+          "vervolgvraag": "Wordt een nationaal identificatienummer verwerkt? Zo ja, welke wet staat het gebruik toe en blijft het binnen die wet?"
+        }
+      ]
+    },
+    {
+      "id": "doelbinding",
+      "titel": "13. Doelbinding",
+      "beschrijving": "Worden persoonsgegevens verder verwerkt voor een ander doel dan waarvoor ze oorspronkelijk zijn verzameld? Zo ja, is die verdere verwerking toelaatbaar op grond van Unie- of lidstaatrecht, of verenigbaar met het oorspronkelijke doel?",
+      "subpunten": [
+        {
+          "id": "verdere-verwerking",
+          "titel": "Verdere verwerking voor een ander doel",
+          "voorbeeldzinnen": [
+            "Mogen we de gegevens ook voor een ander doel gebruiken?",
+            "Die gegevens zijn oorspronkelijk voor iets anders verzameld.",
+            "We willen de aanvraaggegevens hergebruiken voor onderzoek."
+          ],
+          "trefwoorden": [
+            "ander(e)? doel",
+            "hergebruik",
+            "oorspronkelijk",
+            "verdere verwerking",
+            "doelbinding"
+          ],
+          "vervolgvraag": "Worden persoonsgegevens verwerkt voor een ander doel dan waarvoor ze oorspronkelijk zijn verzameld?"
+        },
+        {
+          "id": "toelaatbaarheid",
+          "titel": "Toelaatbaar op grond van wet",
+          "voorbeeldzinnen": [
+            "Is er een wettelijke basis voor dit hergebruik?",
+            "De wet staat expliciet toe dat we de gegevens hiervoor gebruiken.",
+            "Is die verdere verwerking toelaatbaar op grond van Europees of Nederlands recht?"
+          ],
+          "trefwoorden": [
+            "toelaatba",
+            "wettelijke basis voor (dit|het) hergebruik",
+            "wet staat .{0,30}toe",
+            "unierecht|lidstaat(rechtelijk|recht)|europees of nederlands recht"
+          ],
+          "vervolgvraag": "Is de verdere verwerking toelaatbaar op grond van Unie- of lidstaatrecht? Welke bepaling?"
+        },
+        {
+          "id": "verenigbaarheid",
+          "titel": "Verenigbaarheid met het oorspronkelijke doel",
+          "voorbeeldzinnen": [
+            "Is het nieuwe gebruik verenigbaar met het oorspronkelijke doel?",
+            "Ligt het nieuwe doel in het verlengde van waarvoor de gegevens zijn verzameld?",
+            "Zouden mensen redelijkerwijs verwachten dat we hun gegevens hiervoor gebruiken?",
+            "We pseudonimiseren de gegevens als waarborg voor het hergebruik."
+          ],
+          "trefwoorden": [
+            "verenigba",
+            "in het verlengde",
+            "redelijke?(rwijs)? verwacht",
+            "verband tussen (de )?doel",
+            "passende waarborg|als waarborg"
+          ],
+          "vervolgvraag": "Is het nieuwe doel verenigbaar met het oorspronkelijke? Denk aan het verband tussen de doelen, de context van verzameling, de aard van de gegevens, de gevolgen voor betrokkenen en de waarborgen."
+        }
+      ]
+    },
+    {
+      "id": "noodzaak-evenredigheid",
+      "titel": "14. Noodzaak en evenredigheid",
+      "beschrijving": "Zijn de gegevensverwerkingen noodzakelijk en evenredig voor de doelen? Subsidiariteit: kan het doel op een voor betrokkenen minder nadelige manier worden bereikt? Proportionaliteit: staat de inbreuk op de privacy in verhouding tot het doel?",
+      "subpunten": [
+        {
+          "id": "noodzaak",
+          "titel": "Noodzaak",
+          "voorbeeldzinnen": [
+            "Is deze verwerking echt noodzakelijk om het doel te bereiken?",
+            "Kunnen we het doel ook halen zonder deze gegevens?",
+            "Wat is de noodzaak van het vastleggen van al deze informatie?"
+          ],
+          "trefwoorden": [
+            "noodza(ak|kelijk)",
+            "echt nodig",
+            "zonder (deze|die) gegevens"
+          ],
+          "vervolgvraag": "Is elke gegevensverwerking noodzakelijk om het doel te bereiken?"
+        },
+        {
+          "id": "subsidiariteit",
+          "titel": "Subsidiariteit",
+          "voorbeeldzinnen": [
+            "Kan het doel ook op een minder ingrijpende manier worden bereikt?",
+            "Hebben we alternatieven overwogen die minder nadelig zijn voor de betrokkenen?",
+            "Zou een steekproef in plaats van alle dossiers ook volstaan?"
+          ],
+          "trefwoorden": [
+            "subsidiariteit",
+            "minder (ingrijpend|nadelig|privacy|belastend)",
+            "alternatie(f|ven)",
+            "(andere|minder) .{0,10}manier",
+            "in plaats van"
+          ],
+          "vervolgvraag": "Kunnen de doelen redelijkerwijs ook op een andere, voor betrokkenen minder nadelige manier worden bereikt?"
+        },
+        {
+          "id": "proportionaliteit",
+          "titel": "Proportionaliteit",
+          "voorbeeldzinnen": [
+            "Staat de inbreuk op de privacy in verhouding tot het doel?",
+            "Wegen de voordelen op tegen de nadelen voor de inwoners?",
+            "Is dit niet buitenproportioneel voor zo'n klein probleem?"
+          ],
+          "trefwoorden": [
+            "proportion",
+            "evenredig",
+            "in (een )?(redelijke |goede )?verhouding",
+            "inbreuk op",
+            "(wegen|weegt) .{0,30}op tegen",
+            "persoonlijke levenssfeer"
+          ],
+          "vervolgvraag": "Staat de inbreuk op de persoonlijke levenssfeer van de betrokkenen in verhouding tot de doelen?"
         },
         {
           "id": "minimalisatie",
@@ -56,168 +1357,546 @@
             "We kunnen de gegevens pseudonimiseren of anonimiseren.",
             "Sommige velden kunnen we weglaten omdat ze niet nodig zijn."
           ],
-          "trefwoorden": ["minimali", "pseudonimi", "anonimi", "noodzakelijk"],
+          "trefwoorden": [
+            "minimali",
+            "pseudonimi",
+            "anonimi",
+            "weglaten|weggelaten",
+            "minder (persoons)?gegevens",
+            "al (die|deze) gegevens"
+          ],
           "vervolgvraag": "Kunnen er minder gegevens worden verwerkt, of kunnen ze gepseudonimiseerd worden?"
         }
       ]
     },
     {
-      "id": "gegevensverwerking",
-      "titel": "Gegevensverwerking",
-      "beschrijving": "Hoe worden gegevens verzameld, opgeslagen, gedeeld en bewaard?",
+      "id": "rechten-betrokkenen",
+      "titel": "15. Rechten van de betrokkenen",
+      "beschrijving": "Met welke procedures wordt invulling gegeven aan de rechten van de betrokkenen, en als een recht wordt beperkt: op grond van welke wettelijke uitzondering?",
       "subpunten": [
         {
-          "id": "verzamelen",
-          "titel": "Verzamelen",
+          "id": "procedure-rechten",
+          "titel": "Procedure voor verzoeken van betrokkenen",
           "voorbeeldzinnen": [
-            "De gegevens komen binnen via een webformulier.",
-            "Hoe verzamelen jullie de gegevens van de inwoners?",
-            "We krijgen de gegevens aangeleverd uit een ander systeem."
+            "Hoe kunnen betrokkenen een verzoek indienen?",
+            "Er is een vaste procedure voor privacyverzoeken.",
+            "We moeten binnen een maand op een verzoek reageren."
           ],
-          "trefwoorden": ["formulier", "verzamel", "aangeleverd", "uitvraag"],
-          "vervolgvraag": "Hoe en waar worden de gegevens verzameld?"
+          "trefwoorden": [
+            "procedure",
+            "verzoek(en)? (indienen|van betrokkenen)",
+            "privacyverzoek|avg-verzoek",
+            "binnen (een|één) maand",
+            "rechten van (de )?betrokkenen"
+          ],
+          "vervolgvraag": "Is er een procedure waarmee betrokkenen hun rechten kunnen uitoefenen, en wie handelt de verzoeken af?"
         },
         {
-          "id": "opslag",
-          "titel": "Opslag en beveiliging",
+          "id": "inzage",
+          "titel": "Recht van inzage",
           "voorbeeldzinnen": [
-            "De gegevens worden opgeslagen in een database.",
-            "Wie heeft er toegang tot de opgeslagen gegevens?",
-            "De bestanden zijn versleuteld en alleen met inlog bereikbaar."
+            "Kunnen mensen hun eigen gegevens inzien?",
+            "Hoe handelen we een inzageverzoek af?"
           ],
-          "trefwoorden": ["database", "opgeslagen", "opslag", "versleutel", "toegang", "beveilig"],
-          "vervolgvraag": "Waar worden de gegevens opgeslagen en wie heeft er toegang toe?"
+          "trefwoorden": [
+            "inzage",
+            "(eigen|hun|zijn|haar) gegevens .{0,15}inzien|inzien van (hun|zijn|haar|de eigen)"
+          ],
+          "vervolgvraag": "Is er een procedure voor het recht van inzage? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
         },
         {
-          "id": "bewaartermijn",
-          "titel": "Bewaartermijn",
+          "id": "rectificatie",
+          "titel": "Recht op rectificatie en aanvulling",
           "voorbeeldzinnen": [
-            "Hoe lang bewaren we deze gegevens?",
-            "Na twee jaar worden de gegevens verwijderd.",
-            "Er is nog geen bewaartermijn afgesproken."
+            "Wat doen we als iemand vindt dat zijn gegevens onjuist zijn?",
+            "Betrokkenen kunnen hun gegevens laten corrigeren of aanvullen."
           ],
-          "trefwoorden": ["bewaartermijn", "bewaren", "verwijder", "vernietig", "archiv"],
-          "vervolgvraag": "Hoe lang worden de gegevens bewaard en wat gebeurt er daarna mee?"
+          "trefwoorden": [
+            "rectific",
+            "corrigeren|correctie",
+            "onjuist",
+            "laten aanvullen|aanvulling op"
+          ],
+          "vervolgvraag": "Is er een procedure voor het recht op rectificatie en aanvulling? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "vergetelheid",
+          "titel": "Recht op vergetelheid",
+          "voorbeeldzinnen": [
+            "Kan iemand vragen om zijn gegevens te laten verwijderen?",
+            "Wat doen we met een verzoek om vergetelheid?"
+          ],
+          "trefwoorden": [
+            "vergetelheid",
+            "recht op (verwijdering|wissing)",
+            "laten verwijderen|verwijderverzoek|verzoek om verwijdering"
+          ],
+          "vervolgvraag": "Is er een procedure voor het recht op vergetelheid? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "beperking-verwerking",
+          "titel": "Recht op beperking van de verwerking",
+          "voorbeeldzinnen": [
+            "Kan de verwerking tijdelijk worden stopgezet zolang er een geschil loopt?",
+            "Betrokkenen kunnen vragen om beperking van de verwerking."
+          ],
+          "trefwoorden": [
+            "beperking van de verwerking",
+            "(tijdelijk )?(stopgezet|stopzetten|blokkeren|bevriezen)",
+            "afscherm"
+          ],
+          "vervolgvraag": "Is er een procedure voor het recht op beperking van de verwerking? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "dataportabiliteit",
+          "titel": "Recht op dataportabiliteit",
+          "voorbeeldzinnen": [
+            "Kunnen mensen hun gegevens meenemen naar een andere aanbieder?",
+            "Kunnen we de gegevens in een machineleesbaar formaat aanleveren?"
+          ],
+          "trefwoorden": [
+            "portabiliteit",
+            "overdraagbaar",
+            "meenemen naar",
+            "machineleesba",
+            "exporteren"
+          ],
+          "vervolgvraag": "Is er een procedure voor het recht op dataportabiliteit? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "recht-geautomatiseerd",
+          "titel": "Recht niet onderworpen te worden aan uitsluitend geautomatiseerde besluitvorming",
+          "voorbeeldzinnen": [
+            "Kan iemand vragen om een menselijke beoordeling van het besluit?",
+            "Mensen hebben het recht om niet alleen door een systeem beoordeeld te worden."
+          ],
+          "trefwoorden": [
+            "menselijke (beoordeling|blik)",
+            "uitsluitend geautomatiseerd",
+            "artikel 22",
+            "niet (alleen|uitsluitend) door (een|het) systeem"
+          ],
+          "vervolgvraag": "Is er een procedure waarmee betrokkenen een menselijke beoordeling kunnen vragen bij uitsluitend geautomatiseerde besluitvorming? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "bezwaar",
+          "titel": "Recht om bezwaar te maken",
+          "voorbeeldzinnen": [
+            "Kunnen betrokkenen bezwaar maken tegen de verwerking?",
+            "Wat gebeurt er als iemand bezwaar maakt?"
+          ],
+          "trefwoorden": [
+            "bezwaar"
+          ],
+          "vervolgvraag": "Is er een procedure voor het recht om bezwaar te maken tegen de verwerking? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "informatie",
+          "titel": "Recht op duidelijke informatie",
+          "voorbeeldzinnen": [
+            "Hoe informeren we mensen over wat we met hun gegevens doen?",
+            "Staat dit duidelijk in de privacyverklaring?",
+            "Weten inwoners dat hun gegevens hiervoor gebruikt worden?"
+          ],
+          "trefwoorden": [
+            "privacyverklaring|privacystatement",
+            "informeren|informatieplicht",
+            "transparan",
+            "op de hoogte",
+            "weten (inwoners|mensen|betrokkenen|burgers) dat"
+          ],
+          "vervolgvraag": "Hoe worden betrokkenen duidelijk geïnformeerd over de verwerking, bijvoorbeeld via een privacyverklaring? Wordt dit recht beperkt, en zo ja op grond van welke wettelijke uitzondering? Of is het niet van toepassing?"
+        },
+        {
+          "id": "beperking-rechten",
+          "titel": "Beperking van rechten op grond van wettelijke uitzondering",
+          "voorbeeldzinnen": [
+            "Mogen we het recht van inzage hier beperken?",
+            "Op grond van welke wettelijke uitzondering worden de rechten beperkt?",
+            "Artikel 41 UAVG biedt hier een uitzondering."
+          ],
+          "trefwoorden": [
+            "rechte?n? .{0,30}beperk|beperk\\w* .{0,30}rechte?n?",
+            "artikel (23|41)",
+            "uitzondering .{0,40}recht"
+          ],
+          "vervolgvraag": "Worden rechten van betrokkenen beperkt? Zo ja, op grond van welke wettelijke uitzondering, zoals artikel 23 AVG of artikel 41 UAVG?"
         }
       ]
     },
     {
-      "id": "verwerkingsdoeleinden",
-      "titel": "Verwerkingsdoeleinden",
-      "beschrijving": "Waarvoor worden de gegevens gebruikt en op welke grondslag?",
+      "id": "risicos",
+      "titel": "16. Risico’s voor betrokkenen",
+      "beschrijving": "Welke risico's brengen de verwerkingen mee voor de rechten en vrijheden van betrokkenen? Per risico: beschrijving, oorsprong, kans en impact (laag, gemiddeld, hoog) met motivatie, en het risiconiveau volgens kans x impact.",
       "subpunten": [
         {
-          "id": "doel",
-          "titel": "Doel van de verwerking",
+          "id": "negatieve-gevolgen",
+          "titel": "Negatieve gevolgen voor rechten en vrijheden",
           "voorbeeldzinnen": [
-            "Waarvoor gebruiken we deze gegevens precies?",
-            "Het doel is om aanvragen sneller af te handelen.",
-            "We willen met de gegevens het beleid beter onderbouwen."
+            "Wat zijn de risico's voor de inwoners als dit misgaat?",
+            "Het algoritme kan leiden tot discriminatie van bepaalde groepen.",
+            "Bij een datalek kunnen mensen slachtoffer worden van fraude.",
+            "Kan dit schade opleveren voor de betrokkenen?"
           ],
-          "trefwoorden": ["\\bdoel", "waarvoor"],
-          "vervolgvraag": "Voor welk concreet doel worden de gegevens verwerkt?"
+          "trefwoorden": [
+            "\\brisico('s)?\\b",
+            "negatieve? gevolg",
+            "discrimin",
+            "datalek",
+            "misbruik",
+            "\\bschade\\b",
+            "rechten en vrijheden",
+            "als (dit|het) misgaat"
+          ],
+          "vervolgvraag": "Welke negatieve gevolgen kunnen de verwerkingen hebben voor de rechten en vrijheden van betrokkenen, zoals discriminatie?"
         },
         {
-          "id": "grondslag",
-          "titel": "Wettelijke grondslag",
+          "id": "oorsprong",
+          "titel": "Oorsprong van het risico",
           "voorbeeldzinnen": [
-            "Wat is de grondslag voor deze verwerking?",
-            "We doen dit op basis van een wettelijke verplichting.",
-            "Is toestemming hier wel de juiste grondslag?"
+            "Waar komt dat risico eigenlijk vandaan?",
+            "Het risico ontstaat doordat te veel medewerkers toegang hebben.",
+            "De oorzaak ligt in de koppeling met het andere systeem."
           ],
-          "trefwoorden": ["grondslag", "toestemming", "wettelijke (verplichting|taak)", "algemeen belang", "gerechtvaardigd belang"],
-          "vervolgvraag": "Op welke wettelijke grondslag rust de verwerking?"
+          "trefwoorden": [
+            "oorsprong|oorzaak",
+            "ontsta\\w* (door|doordat|als|bij)",
+            "komt .{0,30}vandaan|voortkom|komt voort",
+            "veroorza"
+          ],
+          "vervolgvraag": "Wat is de oorsprong van elk risico: waardoor ontstaat het?"
         },
         {
-          "id": "verenigbaarheid",
-          "titel": "Hergebruik voor ander doel",
+          "id": "kans",
+          "titel": "Kans (waarschijnlijkheid)",
           "voorbeeldzinnen": [
-            "Mogen we de gegevens ook voor een ander doel gebruiken?",
-            "Die gegevens zijn oorspronkelijk voor iets anders verzameld.",
-            "Is het nieuwe gebruik verenigbaar met het oorspronkelijke doel?"
+            "Hoe groot is de kans dat dit gebeurt?",
+            "De kans is laag, want het systeem staat niet aan internet.",
+            "Hoe waarschijnlijk is het dat dit misgaat?"
           ],
-          "trefwoorden": ["verenigbaar", "ander doel", "hergebruik", "doelbinding"],
-          "vervolgvraag": "Worden gegevens hergebruikt voor een ander doel dan waarvoor ze verzameld zijn?"
+          "trefwoorden": [
+            "\\bkans\\b",
+            "waarschijnlijkheid|hoe waarschijnlijk",
+            "hoe vaak (gebeurt|komt)"
+          ],
+          "vervolgvraag": "Hoe groot is de kans dat het risico intreedt (laag, gemiddeld of hoog), en waarom?"
+        },
+        {
+          "id": "impact",
+          "titel": "Impact (ernst)",
+          "voorbeeldzinnen": [
+            "Wat is de impact voor de betrokkene als dit gebeurt?",
+            "De gevolgen zijn ernstig, want het gaat om gezondheidsgegevens.",
+            "Hoe erg is het voor iemand als dit uitlekt?"
+          ],
+          "trefwoorden": [
+            "\\bimpact\\b",
+            "\\bernst\\b|ernstig",
+            "hoe erg",
+            "gevolgen (zijn|voor (de )?(betrokkenen?|inwoners?|burgers?))"
+          ],
+          "vervolgvraag": "Hoe ernstig zijn de gevolgen voor betrokkenen als het risico intreedt (laag, gemiddeld of hoog), en waarom?"
+        },
+        {
+          "id": "risiconiveau",
+          "titel": "Risiconiveau",
+          "voorbeeldzinnen": [
+            "Kans maal impact geeft hier een hoog risico.",
+            "Welk risiconiveau geven we dit?",
+            "In de risicomatrix komt dit uit op gemiddeld."
+          ],
+          "trefwoorden": [
+            "risiconiveau|risico-?inschatting",
+            "kans (x|maal|keer) impact",
+            "(laag|gemiddeld|hoog) risico",
+            "risicomatrix|\\bmatrix\\b"
+          ],
+          "vervolgvraag": "Wat is het risiconiveau per risico (kans x impact: laag, gemiddeld of hoog), en hoe is die inschatting gemotiveerd?"
         }
       ]
     },
     {
-      "id": "betrokken-partijen",
-      "titel": "Betrokken partijen",
-      "beschrijving": "Wie is verwerkingsverantwoordelijke, wie is verwerker en wie ontvangt gegevens?",
+      "id": "maatregelen",
+      "titel": "17. Maatregelen",
+      "beschrijving": "Welke technische, organisatorische en juridische maatregelen pakken welk risico aan, wie beheert ze, welke restrisico's blijven over (laag, gemiddeld, hoog), zijn die acceptabel en is een voorafgaande raadpleging bij de AP nodig?",
       "subpunten": [
         {
-          "id": "verantwoordelijke",
-          "titel": "Verwerkingsverantwoordelijke",
+          "id": "maatregel-per-risico",
+          "titel": "Maatregel per risico",
           "voorbeeldzinnen": [
-            "Wie is er verantwoordelijk voor deze verwerking?",
-            "De gemeente is verwerkingsverantwoordelijke.",
-            "Zijn we samen met een andere organisatie verantwoordelijk?"
+            "Welke maatregel nemen we tegen dit risico?",
+            "Om dat risico te verkleinen beperken we het aantal medewerkers met toegang.",
+            "Met deze maatregel mitigeren we het risico op een datalek."
           ],
-          "trefwoorden": ["verwerkingsverantwoordelijke", "verantwoordelijk", "gezamenlijk"],
-          "vervolgvraag": "Wie is verwerkingsverantwoordelijke, en is er sprake van gezamenlijke verantwoordelijkheid?"
+          "trefwoorden": [
+            "maatregel",
+            "(risico|dit|dat) .{0,15}(te )?(verkleinen|verminderen|beperken|voorkomen)",
+            "mitige"
+          ],
+          "vervolgvraag": "Welke maatregel pakt welk risico aan?"
         },
         {
-          "id": "verwerker",
-          "titel": "Verwerkers en leveranciers",
+          "id": "technisch",
+          "titel": "Technische maatregelen",
           "voorbeeldzinnen": [
-            "Een externe leverancier host de applicatie voor ons.",
-            "Hebben we een verwerkersovereenkomst met die partij?",
-            "De leverancier is in dit geval verwerker."
+            "De bestanden zijn versleuteld en alleen met inlog bereikbaar.",
+            "We gebruiken tweefactorauthenticatie voor alle medewerkers.",
+            "Alle handelingen in het systeem worden gelogd."
           ],
-          "trefwoorden": ["verwerker", "verwerkersovereenkomst", "leverancier", "\\bhost"],
-          "vervolgvraag": "Welke verwerkers zijn er, en zijn er verwerkersovereenkomsten afgesloten?"
+          "trefwoorden": [
+            "versleutel|encrypt",
+            "beveilig",
+            "tweefactor|\\bmfa\\b|\\b2fa\\b",
+            "gelogd|logging|logbestand",
+            "back-?up",
+            "wachtwoordbeleid"
+          ],
+          "vervolgvraag": "Welke technische maatregelen worden genomen, zoals versleuteling, tweefactorauthenticatie en logging?"
         },
         {
-          "id": "ontvangers",
-          "titel": "Ontvangers van gegevens",
+          "id": "organisatorisch",
+          "titel": "Organisatorische maatregelen",
           "voorbeeldzinnen": [
-            "Met wie delen we deze gegevens?",
-            "De gegevens worden doorgestuurd naar een andere overheidsorganisatie.",
-            "Krijgen derden toegang tot de gegevens?"
+            "Medewerkers tekenen een geheimhoudingsverklaring.",
+            "Er komt een training over zorgvuldig omgaan met persoonsgegevens.",
+            "We leggen in een werkinstructie vast wie wat mag doen."
           ],
-          "trefwoorden": ["delen", "gedeeld", "derden", "doorgestuurd", "ontvanger"],
-          "vervolgvraag": "Aan welke partijen worden gegevens verstrekt of gedeeld?"
+          "trefwoorden": [
+            "geheimhouding",
+            "training|bewustwording|cursus",
+            "werkinstructie|protocol",
+            "functiescheiding",
+            "organisatorische maatregel"
+          ],
+          "vervolgvraag": "Welke organisatorische maatregelen worden genomen, zoals geheimhouding, training en werkinstructies?"
+        },
+        {
+          "id": "juridisch",
+          "titel": "Juridische maatregelen",
+          "voorbeeldzinnen": [
+            "In de verwerkersovereenkomst leggen we beveiligingseisen vast.",
+            "We sluiten een convenant met de andere organisatie.",
+            "Er komen contractuele afspraken over het melden van datalekken."
+          ],
+          "trefwoorden": [
+            "juridische maatregel",
+            "convenant",
+            "contractuele afspra|afspraken in het contract",
+            "verwerkersovereenkomst"
+          ],
+          "vervolgvraag": "Welke juridische maatregelen worden genomen, zoals een verwerkersovereenkomst, convenant of contractuele afspraken?"
+        },
+        {
+          "id": "beheerder",
+          "titel": "Beheerder van de maatregelen",
+          "voorbeeldzinnen": [
+            "Wie is verantwoordelijk voor het uitvoeren van deze maatregel?",
+            "De security officer is eigenaar van de technische maatregelen.",
+            "Wie zorgt ervoor dat dit ook echt gebeurt?"
+          ],
+          "trefwoorden": [
+            "beheerder van (de )?maatregel",
+            "(eigenaar|verantwoordelijk) .{0,30}maatregel|maatregel\\w* .{0,30}(eigenaar|verantwoordelijk)",
+            "wie zorgt (ervoor|dat)",
+            "security officer|\\bciso\\b"
+          ],
+          "vervolgvraag": "Wie is beheerder van elke maatregel en zorgt dat die wordt uitgevoerd?"
+        },
+        {
+          "id": "restrisico",
+          "titel": "Resterende risico's",
+          "voorbeeldzinnen": [
+            "Welk risico blijft er over na de maatregelen?",
+            "Het restrisico is nu laag.",
+            "Ondanks de versleuteling blijft er een gemiddeld risico bestaan."
+          ],
+          "trefwoorden": [
+            "restrisico|resterend\\w* risico",
+            "(blijft|blijven) .{0,30}(over|bestaan)",
+            "na (de|deze) maatregel"
+          ],
+          "vervolgvraag": "Welke risico's blijven over na de maatregelen, en wat is het niveau (laag, gemiddeld of hoog)?"
+        },
+        {
+          "id": "acceptatie-raadpleging",
+          "titel": "Acceptatie en voorafgaande raadpleging",
+          "voorbeeldzinnen": [
+            "Zijn de restrisico's acceptabel?",
+            "Wie besluit of we dit risico accepteren?",
+            "Moeten we vooraf de Autoriteit Persoonsgegevens raadplegen?"
+          ],
+          "trefwoorden": [
+            "acceptab|aanvaardba|accepteren",
+            "voorafgaande raadpleging",
+            "autoriteit persoonsgegevens|\\bap\\b",
+            "vooraf .{0,30}raadplegen"
+          ],
+          "vervolgvraag": "Zijn de restrisico's acceptabel, met onderbouwing? En is een voorafgaande raadpleging bij de Autoriteit Persoonsgegevens nodig (bij een hoog restrisico)?"
         }
       ]
     },
     {
-      "id": "verwerkingslocaties",
-      "titel": "Verwerkingslocaties",
-      "beschrijving": "Waar worden gegevens opgeslagen en verwerkt, binnen of buiten de EU?",
+      "id": "managementsamenvatting",
+      "titel": "Managementsamenvatting",
+      "beschrijving": "Samenvatting van de belangrijkste punten van de DPIA-rapportage, met name de geïdentificeerde risico's en de (voorgenomen) maatregelen om die te mitigeren. Wordt ingevuld na afronding van het rapportagemodel.",
       "subpunten": [
         {
-          "id": "opslaglocatie",
-          "titel": "Opslaglocatie",
+          "id": "belangrijkste-punten",
+          "titel": "Belangrijkste punten van de DPIA",
           "voorbeeldzinnen": [
-            "Waar staan de servers fysiek?",
-            "De gegevens staan in een datacenter in Nederland.",
-            "Draait dit op eigen servers of bij een externe partij?"
+            "Wat zijn de belangrijkste punten voor de managementsamenvatting?",
+            "Als we het kort samenvatten: waar gaat deze DPIA over?",
+            "Wat moet het management in elk geval weten?"
           ],
-          "trefwoorden": ["server", "datacenter", "on-?premise"],
-          "vervolgvraag": "Waar staan de servers waarop de gegevens worden opgeslagen?"
+          "trefwoorden": [
+            "managementsamenvatting",
+            "samenvat|samengevat|samenvatting",
+            "belangrijkste punten",
+            "(het )?management"
+          ],
+          "vervolgvraag": "Wat zijn de belangrijkste punten van de DPIA die in de managementsamenvatting moeten komen?"
         },
         {
-          "id": "buiten-eu",
-          "titel": "Doorgifte buiten de EU",
+          "id": "samenvatting-risicos",
+          "titel": "Samenvatting van de risico's",
           "voorbeeldzinnen": [
-            "Gaan er gegevens naar landen buiten de Europese Unie?",
-            "De leverancier heeft ook een vestiging in de Verenigde Staten.",
-            "Zijn er modelcontractbepalingen afgesproken voor de doorgifte?"
+            "Wat zijn de belangrijkste risico's die we gevonden hebben?",
+            "De twee grootste risico's zijn een datalek en discriminatie door het algoritme.",
+            "Welke risico's zijn hoog en moeten in de samenvatting?"
           ],
-          "trefwoorden": ["buiten de (eu|europese unie)", "verenigde staten", "amerika", "doorgifte", "modelcontract"],
-          "vervolgvraag": "Worden gegevens buiten de EU opgeslagen of verwerkt, en op welke basis?"
+          "trefwoorden": [
+            "belangrijkste risico|risico\\S* .{0,30}belangrijkst",
+            "grootste risico",
+            "(gevonden|geïdentificeerde) risico",
+            "risico's .{0,30}samenvatting"
+          ],
+          "vervolgvraag": "Wat zijn de belangrijkste geïdentificeerde risico's voor betrokkenen?"
         },
         {
-          "id": "cloud",
-          "titel": "Clouddiensten",
+          "id": "samenvatting-maatregelen",
+          "titel": "Samenvatting van de maatregelen",
           "voorbeeldzinnen": [
-            "We gebruiken een clouddienst van een grote leverancier.",
-            "Draait de applicatie in de cloud?",
-            "Welke cloudregio is er gekozen?"
+            "Welke maatregelen zijn het belangrijkst om te noemen?",
+            "Kort gezegd verminderen we de risico's met versleuteling en minder toegang.",
+            "Welke maatregelen zijn al genomen en welke zijn nog voorgenomen?"
           ],
-          "trefwoorden": ["cloud", "azure", "\\baws\\b", "google"],
-          "vervolgvraag": "Wordt er een clouddienst gebruikt, en in welke regio draait die?"
+          "trefwoorden": [
+            "belangrijkste maatregel|maatregel\\w* .{0,30}belangrijkst",
+            "voorgenomen maatregel|maatregelen .{0,30}(al genomen|nog voorgenomen)",
+            "kort gezegd",
+            "maatregelen .{0,30}samenvatting"
+          ],
+          "vervolgvraag": "Welke (voorgenomen) maatregelen mitigeren de belangrijkste risico's?"
+        }
+      ]
+    },
+    {
+      "id": "versie-status-fg",
+      "titel": "Versie, Status, DPIA-dossier, Documentbeheerder en Advies FG",
+      "beschrijving": "Versiegeschiedenis en status van de DPIA, de documenten in het DPIA-dossier, wie het document beheert, en het advies van de functionaris voor gegevensbescherming (FG).",
+      "subpunten": [
+        {
+          "id": "versie-status",
+          "titel": "Versie en status",
+          "voorbeeldzinnen": [
+            "Welke versie van de DPIA is dit?",
+            "Dit is nog een conceptversie, nog niet definitief.",
+            "Wat is de huidige status van de DPIA?"
+          ],
+          "trefwoorden": [
+            "\\bversie\\b|versienummer|conceptversie",
+            "\\bstatus\\b",
+            "\\bconcept\\b|definitief",
+            "wijzigingshistorie|versiebeheer"
+          ],
+          "vervolgvraag": "Welke versie van de DPIA is dit, van welke datum, wat is er gewijzigd en wat is de status?"
+        },
+        {
+          "id": "dpia-dossier",
+          "titel": "DPIA-dossier",
+          "voorbeeldzinnen": [
+            "Welke documenten horen bij het DPIA-dossier?",
+            "Het stroomschema en de verwerkersovereenkomst voegen we als bijlage toe.",
+            "Waar staan de onderliggende documenten?"
+          ],
+          "trefwoorden": [
+            "dpia-?dossier",
+            "bijlage",
+            "(welke|onderliggende) documenten",
+            "waar staan de documenten"
+          ],
+          "vervolgvraag": "Welke documenten horen bij het DPIA-dossier (soort, naam, versie) en waar staan ze?"
+        },
+        {
+          "id": "documentbeheerder",
+          "titel": "Documentbeheerder",
+          "voorbeeldzinnen": [
+            "Wie is de documentbeheerder van deze DPIA?",
+            "Wie beheert het document na vaststelling?",
+            "Waar wordt de DPIA opgeslagen?"
+          ],
+          "trefwoorden": [
+            "documentbeheerder",
+            "wie beheert (het|dit|de) (document|dpia)",
+            "eigenaar van (het|de|deze) (document|dpia)",
+            "waar wordt (de|deze) dpia"
+          ],
+          "vervolgvraag": "Wie is documentbeheerder (organisatie, directie, afdeling, naam, functie) en waar wordt de DPIA opgeslagen?"
+        },
+        {
+          "id": "advies-fg",
+          "titel": "Advies functionaris voor gegevensbescherming",
+          "voorbeeldzinnen": [
+            "Heeft de FG al advies gegeven over deze DPIA?",
+            "We moeten de functionaris gegevensbescherming om advies vragen.",
+            "Is het advies van de FG verwerkt in de nieuwe versie?"
+          ],
+          "trefwoorden": [
+            "\\bfg\\b",
+            "functionaris (voor )?gegevensbescherming",
+            "privacy ?officer",
+            "advies .{0,30}(fg|functionaris)"
+          ],
+          "vervolgvraag": "Heeft de FG advies gegeven? Van wie, op welke datum, in welk document, en in welke versie is het advies verwerkt?"
+        }
+      ]
+    },
+    {
+      "id": "vaststelling",
+      "titel": "Vaststelling en ondertekening",
+      "beschrijving": "De DPIA wordt formeel vastgesteld door ondertekening door de verwerkingsverantwoordelijke(n), zodat duidelijk is dat die de DPIA akkoord heeft bevonden. Ook: door welke afdeling de DPIA is opgesteld.",
+      "subpunten": [
+        {
+          "id": "ondertekening",
+          "titel": "Ondertekening door de verwerkingsverantwoordelijke",
+          "voorbeeldzinnen": [
+            "Wie moet de DPIA ondertekenen?",
+            "De directeur tekent de DPIA namens de minister.",
+            "Wanneer wordt de DPIA formeel vastgesteld?"
+          ],
+          "trefwoorden": [
+            "onderteken|handtekening",
+            "tekent (de|deze) dpia|(de|deze) dpia .{0,15}teken",
+            "dpia .{0,20}vast(stellen|gesteld)|formeel vast|vaststelling",
+            "akkoord bevonden|formeel akkoord"
+          ],
+          "vervolgvraag": "Wie ondertekent de DPIA namens de verwerkingsverantwoordelijke (organisatie, directie, afdeling, naam, functie), en op welke datum?"
+        },
+        {
+          "id": "opgesteld-door",
+          "titel": "Opgesteld door",
+          "voorbeeldzinnen": [
+            "Welke afdeling heeft de DPIA opgesteld?",
+            "De DPIA is opgesteld door het privacyteam.",
+            "Wie heeft deze DPIA geschreven?"
+          ],
+          "trefwoorden": [
+            "opgesteld door",
+            "(dpia|deze) .{0,10}opgesteld",
+            "wie (heeft|hebben) .{0,20}(geschreven|opgesteld)",
+            "\\bauteur"
+          ],
+          "vervolgvraag": "Door welke afdeling is de DPIA opgesteld?"
         }
       ]
     }
