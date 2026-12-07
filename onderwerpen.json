@@ -11,117 +11,8 @@
   },
   "onderwerpen": [
     {
-      "id": "voorstel",
-      "titel": "1. Voorstel",
-      "beschrijving": "Waar gaat de DPIA op hoofdlijnen over (en waarover niet), hoe is het voorstel tot stand gekomen en wat zijn de beweegredenen?",
-      "subpunten": [
-        {
-          "id": "aanleiding",
-          "titel": "Aanleiding",
-          "voorbeeldzinnen": [
-            "Wat is eigenlijk de aanleiding voor dit project?",
-            "We zijn hiermee begonnen omdat de wachttijden te lang werden.",
-            "Welk probleem lossen we hiermee op?"
-          ],
-          "trefwoorden": [
-            "aanleiding",
-            "beweegreden",
-            "welk probleem",
-            "waarom (willen|gaan|doen) we (dit|dat)",
-            "begonnen omdat"
-          ],
-          "vervolgvraag": "Wat is de aanleiding voor het voorstel?"
-        },
-        {
-          "id": "reikwijdte",
-          "titel": "Reikwijdte van de DPIA",
-          "voorbeeldzinnen": [
-            "Waar gaat deze DPIA precies over?",
-            "Het koppelen met het oude systeem valt buiten de scope.",
-            "Laten we expliciet opschrijven waar de DPIA niet over gaat."
-          ],
-          "trefwoorden": [
-            "reikwijdte",
-            "\\bscope\\b",
-            "waar gaat (de|deze) dpia",
-            "(valt|vallen) (niet )?(onder|buiten) (de|deze) (dpia|scope)",
-            "niet over gaat"
-          ],
-          "vervolgvraag": "Waar gaat de DPIA op hoofdlijnen over, en waar uitdrukkelijk niet over?"
-        },
-        {
-          "id": "bestaande-situatie",
-          "titel": "Bestaande situatie",
-          "voorbeeldzinnen": [
-            "Vervangt dit een bestaand systeem?",
-            "Nu doen we het nog met Excel-lijsten en e-mail.",
-            "Wat verandert er ten opzichte van de huidige werkwijze?"
-          ],
-          "trefwoorden": [
-            "(bestaande|huidige) (situatie|werkwijze|systeem|proces)",
-            "vervangt|vervangen",
-            "vernieuw",
-            "nu (nog )?(werken|doen) we",
-            "oude systeem",
-            "ten opzichte van"
-          ],
-          "vervolgvraag": "Vervangt of vernieuwt het voorstel een bestaande situatie, en wat verandert er ten opzichte daarvan?"
-        },
-        {
-          "id": "betrokken-organisaties",
-          "titel": "Betrokken departementen en organisaties",
-          "voorbeeldzinnen": [
-            "Welke ministeries zijn betrokken bij dit voorstel?",
-            "Het project is een samenwerking tussen twee departementen.",
-            "Wie is de opdrachtgever van het project?"
-          ],
-          "trefwoorden": [
-            "departement",
-            "ministerie",
-            "opdrachtgever",
-            "projectteam",
-            "samenwerking tussen"
-          ],
-          "vervolgvraag": "Welke departementen en organisaties zijn bij het voorstel betrokken?"
-        },
-        {
-          "id": "privacy-by-design",
-          "titel": "Privacy by design en privacy by default",
-          "voorbeeldzinnen": [
-            "Is er bij het ontwerp rekening gehouden met privacy by design?",
-            "Standaard staan alleen de noodzakelijke velden aan.",
-            "We hebben privacy vanaf het begin in het ontwerp meegenomen."
-          ],
-          "trefwoorden": [
-            "privacy by (design|default)",
-            "privacy(vriendelijk)? .{0,20}(ontwerp|ingebouwd)",
-            "vanaf het begin",
-            "standaard (staan|staat|zijn|is) .{0,45}\\b(uit|aan)\\b"
-          ],
-          "vervolgvraag": "Is er sprake van privacy by design en privacy by default, en hoe zijn die toegepast?"
-        },
-        {
-          "id": "totstandkoming",
-          "titel": "Totstandkoming en keuzes",
-          "voorbeeldzinnen": [
-            "Hoe is dit voorstel tot stand gekomen?",
-            "Waarom hebben we voor deze aanpak gekozen?",
-            "We hebben gekozen voor deze oplossing omdat die al bij andere gemeenten draait."
-          ],
-          "trefwoorden": [
-            "tot stand|totstandkoming",
-            "waarom (op )?deze (manier|aanpak|oplossing)",
-            "gekozen (voor|omdat)",
-            "ontwerpkeuze",
-            "voor deze (aanpak|oplossing|manier) gekozen"
-          ],
-          "vervolgvraag": "Hoe is het voorstel tot stand gekomen, en waarom wordt het op deze manier uitgevoerd?"
-        }
-      ]
-    },
-    {
       "id": "persoonsgegevens",
-      "titel": "2. Persoonsgegevens",
+      "titel": "1. Persoonsgegevens",
       "beschrijving": "Welke persoonsgegevens worden verwerkt, hoe zijn ze geclassificeerd (gewoon, gevoelig, bijzonder, strafrechtelijk, nationaal identificatienummer) en wat is de bron?",
       "subpunten": [
         {
@@ -299,7 +190,7 @@
     },
     {
       "id": "gegevensverwerking",
-      "titel": "3. Gegevensverwerking",
+      "titel": "2. Gegevensverwerking",
       "beschrijving": "Welke gegevensverwerkingen zijn er, welke persoonsgegevens van welke categorieën betrokkenen worden per verwerking verwerkt, en hoe hangen de verwerkingen samen?",
       "subpunten": [
         {
@@ -417,7 +308,7 @@
     },
     {
       "id": "technieken",
-      "titel": "4. Technieken en methoden van de gegevensverwerkingen",
+      "titel": "3. Technieken en methoden van de gegevensverwerkingen",
       "beschrijving": "Op welke wijze en met welke technieken en methoden worden de persoonsgegevens verwerkt? In het bijzonder: (semi-)geautomatiseerde besluitvorming, profilering, cloudoplossing, AI en algoritmen, big data.",
       "subpunten": [
         {
@@ -539,7 +430,7 @@
     },
     {
       "id": "verwerkingsdoeleinden",
-      "titel": "5. Verwerkingsdoeleinden",
+      "titel": "4. Verwerkingsdoeleinden",
       "beschrijving": "Wat is per gegevensverwerking het doel? Een verwerkingsdoeleinde is welbepaald, uitdrukkelijk omschreven en gerechtvaardigd, en per verwerking is er één primair doel.",
       "subpunten": [
         {
@@ -600,7 +491,7 @@
     },
     {
       "id": "betrokken-partijen",
-      "titel": "6. Betrokken partijen",
+      "titel": "5. Betrokken partijen",
       "beschrijving": "Welke partijen zijn per gegevensverwerking betrokken, in welke rol (verwerkingsverantwoordelijke, gezamenlijke verwerkingsverantwoordelijke, verwerker, sub-verwerker, verstrekker, ontvanger, derde), en welke functionarissen of afdelingen krijgen toegang tot welke gegevens?",
       "subpunten": [
         {
@@ -759,7 +650,7 @@
     },
     {
       "id": "belangen",
-      "titel": "7. Belangen bij de gegevensverwerkingen",
+      "titel": "6. Belangen bij de gegevensverwerkingen",
       "beschrijving": "Welke belangen hebben de betrokken partijen en de betrokkenen bij de gegevensverwerkingen, en is de mening van betrokkenen of hun vertegenwoordigers gevraagd?",
       "subpunten": [
         {
@@ -820,7 +711,7 @@
     },
     {
       "id": "verwerkingslocaties",
-      "titel": "8. Verwerkingslocaties",
+      "titel": "7. Verwerkingslocaties",
       "beschrijving": "In welke landen vinden de gegevensverwerkingen plaats? Bij verwerking buiten de Europese Economische Ruimte (EU plus IJsland, Liechtenstein en Noorwegen): welk doorgiftemechanisme en welke aanvullende maatregelen, en is een DTIA nodig?",
       "subpunten": [
         {
@@ -917,7 +808,7 @@
     },
     {
       "id": "juridisch-kader",
-      "titel": "9. Juridisch en beleidsmatig kader",
+      "titel": "8. Juridisch en beleidsmatig kader",
       "beschrijving": "Welke wet- en regelgeving en welk beleid kunnen gevolgen hebben voor de gegevensverwerkingen? De AVG en de Richtlijn hoeven niet genoemd te worden.",
       "subpunten": [
         {
@@ -982,7 +873,7 @@
     },
     {
       "id": "bewaartermijnen",
-      "titel": "10. Bewaartermijnen",
+      "titel": "9. Bewaartermijnen",
       "beschrijving": "Wat zijn de bewaartermijnen per gegevensverwerking en doel, waarom zijn ze niet langer dan strikt noodzakelijk, wie ziet erop toe en wat gebeurt er aan het einde (vernietiging of archivering)?",
       "subpunten": [
         {
@@ -1059,7 +950,7 @@
     },
     {
       "id": "rechtsgrond",
-      "titel": "11. Rechtsgrond",
+      "titel": "10. Rechtsgrond",
       "beschrijving": "Op welke rechtsgrond rust elke gegevensverwerking (per verwerking één, de sterkste), ook die met bijzondere persoonsgegevens, en hoe wordt aan de voorwaarden van die rechtsgrond voldaan?",
       "subpunten": [
         {
@@ -1176,7 +1067,7 @@
     },
     {
       "id": "bijzondere-gegevens",
-      "titel": "12. Bijzondere persoonsgegevens, strafrechtelijke persoonsgegevens en nationale identificatienummers",
+      "titel": "11. Bijzondere persoonsgegevens, strafrechtelijke persoonsgegevens en nationale identificatienummers",
       "beschrijving": "Het verwerken van bijzondere en strafrechtelijke persoonsgegevens is in principe verboden. Welke wettelijke uitzondering op het verwerkingsverbod geldt, en is het verwerken van een nationaal identificatienummer toegestaan?",
       "subpunten": [
         {
@@ -1238,7 +1129,7 @@
     },
     {
       "id": "doelbinding",
-      "titel": "13. Doelbinding",
+      "titel": "12. Doelbinding",
       "beschrijving": "Worden persoonsgegevens verder verwerkt voor een ander doel dan waarvoor ze oorspronkelijk zijn verzameld? Zo ja, is die verdere verwerking toelaatbaar op grond van Unie- of lidstaatrecht, of verenigbaar met het oorspronkelijke doel?",
       "subpunten": [
         {
@@ -1296,7 +1187,7 @@
     },
     {
       "id": "noodzaak-evenredigheid",
-      "titel": "14. Noodzaak en evenredigheid",
+      "titel": "13. Noodzaak en evenredigheid",
       "beschrijving": "Zijn de gegevensverwerkingen noodzakelijk en evenredig voor de doelen? Subsidiariteit: kan het doel op een voor betrokkenen minder nadelige manier worden bereikt? Proportionaliteit: staat de inbreuk op de privacy in verhouding tot het doel?",
       "subpunten": [
         {
@@ -1371,7 +1262,7 @@
     },
     {
       "id": "rechten-betrokkenen",
-      "titel": "15. Rechten van de betrokkenen",
+      "titel": "14. Rechten van de betrokkenen",
       "beschrijving": "Met welke procedures wordt invulling gegeven aan de rechten van de betrokkenen, en als een recht wordt beperkt: op grond van welke wettelijke uitzondering?",
       "subpunten": [
         {
@@ -1526,7 +1417,7 @@
     },
     {
       "id": "risicos",
-      "titel": "16. Risico’s voor betrokkenen",
+      "titel": "15. Risico’s voor betrokkenen",
       "beschrijving": "Welke risico's brengen de verwerkingen mee voor de rechten en vrijheden van betrokkenen? Per risico: beschrijving, oorsprong, kans en impact (laag, gemiddeld, hoog) met motivatie, en het risiconiveau volgens kans x impact.",
       "subpunten": [
         {
@@ -1617,7 +1508,7 @@
     },
     {
       "id": "maatregelen",
-      "titel": "17. Maatregelen",
+      "titel": "16. Maatregelen",
       "beschrijving": "Welke technische, organisatorische en juridische maatregelen pakken welk risico aan, wie beheert ze, welke restrisico's blijven over (laag, gemiddeld, hoog), zijn die acceptabel en is een voorafgaande raadpleging bij de AP nodig?",
       "subpunten": [
         {
@@ -1732,171 +1623,6 @@
             "vooraf .{0,30}raadplegen"
           ],
           "vervolgvraag": "Zijn de restrisico's acceptabel, met onderbouwing? En is een voorafgaande raadpleging bij de Autoriteit Persoonsgegevens nodig (bij een hoog restrisico)?"
-        }
-      ]
-    },
-    {
-      "id": "managementsamenvatting",
-      "titel": "Managementsamenvatting",
-      "beschrijving": "Samenvatting van de belangrijkste punten van de DPIA-rapportage, met name de geïdentificeerde risico's en de (voorgenomen) maatregelen om die te mitigeren. Wordt ingevuld na afronding van het rapportagemodel.",
-      "subpunten": [
-        {
-          "id": "belangrijkste-punten",
-          "titel": "Belangrijkste punten van de DPIA",
-          "voorbeeldzinnen": [
-            "Wat zijn de belangrijkste punten voor de managementsamenvatting?",
-            "Als we het kort samenvatten: waar gaat deze DPIA over?",
-            "Wat moet het management in elk geval weten?"
-          ],
-          "trefwoorden": [
-            "managementsamenvatting",
-            "samenvat|samengevat|samenvatting",
-            "belangrijkste punten",
-            "(het )?management"
-          ],
-          "vervolgvraag": "Wat zijn de belangrijkste punten van de DPIA die in de managementsamenvatting moeten komen?"
-        },
-        {
-          "id": "samenvatting-risicos",
-          "titel": "Samenvatting van de risico's",
-          "voorbeeldzinnen": [
-            "Wat zijn de belangrijkste risico's die we gevonden hebben?",
-            "De twee grootste risico's zijn een datalek en discriminatie door het algoritme.",
-            "Welke risico's zijn hoog en moeten in de samenvatting?"
-          ],
-          "trefwoorden": [
-            "belangrijkste risico|risico\\S* .{0,30}belangrijkst",
-            "grootste risico",
-            "(gevonden|geïdentificeerde) risico",
-            "risico's .{0,30}samenvatting"
-          ],
-          "vervolgvraag": "Wat zijn de belangrijkste geïdentificeerde risico's voor betrokkenen?"
-        },
-        {
-          "id": "samenvatting-maatregelen",
-          "titel": "Samenvatting van de maatregelen",
-          "voorbeeldzinnen": [
-            "Welke maatregelen zijn het belangrijkst om te noemen?",
-            "Kort gezegd verminderen we de risico's met versleuteling en minder toegang.",
-            "Welke maatregelen zijn al genomen en welke zijn nog voorgenomen?"
-          ],
-          "trefwoorden": [
-            "belangrijkste maatregel|maatregel\\w* .{0,30}belangrijkst",
-            "voorgenomen maatregel|maatregelen .{0,30}(al genomen|nog voorgenomen)",
-            "kort gezegd",
-            "maatregelen .{0,30}samenvatting"
-          ],
-          "vervolgvraag": "Welke (voorgenomen) maatregelen mitigeren de belangrijkste risico's?"
-        }
-      ]
-    },
-    {
-      "id": "versie-status-fg",
-      "titel": "Versie, Status, DPIA-dossier, Documentbeheerder en Advies FG",
-      "beschrijving": "Versiegeschiedenis en status van de DPIA, de documenten in het DPIA-dossier, wie het document beheert, en het advies van de functionaris voor gegevensbescherming (FG).",
-      "subpunten": [
-        {
-          "id": "versie-status",
-          "titel": "Versie en status",
-          "voorbeeldzinnen": [
-            "Welke versie van de DPIA is dit?",
-            "Dit is nog een conceptversie, nog niet definitief.",
-            "Wat is de huidige status van de DPIA?"
-          ],
-          "trefwoorden": [
-            "\\bversie\\b|versienummer|conceptversie",
-            "\\bstatus\\b",
-            "\\bconcept\\b|definitief",
-            "wijzigingshistorie|versiebeheer"
-          ],
-          "vervolgvraag": "Welke versie van de DPIA is dit, van welke datum, wat is er gewijzigd en wat is de status?"
-        },
-        {
-          "id": "dpia-dossier",
-          "titel": "DPIA-dossier",
-          "voorbeeldzinnen": [
-            "Welke documenten horen bij het DPIA-dossier?",
-            "Het stroomschema en de verwerkersovereenkomst voegen we als bijlage toe.",
-            "Waar staan de onderliggende documenten?"
-          ],
-          "trefwoorden": [
-            "dpia-?dossier",
-            "bijlage",
-            "(welke|onderliggende) documenten",
-            "waar staan de documenten"
-          ],
-          "vervolgvraag": "Welke documenten horen bij het DPIA-dossier (soort, naam, versie) en waar staan ze?"
-        },
-        {
-          "id": "documentbeheerder",
-          "titel": "Documentbeheerder",
-          "voorbeeldzinnen": [
-            "Wie is de documentbeheerder van deze DPIA?",
-            "Wie beheert het document na vaststelling?",
-            "Waar wordt de DPIA opgeslagen?"
-          ],
-          "trefwoorden": [
-            "documentbeheerder",
-            "wie beheert (het|dit|de) (document|dpia)",
-            "eigenaar van (het|de|deze) (document|dpia)",
-            "waar wordt (de|deze) dpia"
-          ],
-          "vervolgvraag": "Wie is documentbeheerder (organisatie, directie, afdeling, naam, functie) en waar wordt de DPIA opgeslagen?"
-        },
-        {
-          "id": "advies-fg",
-          "titel": "Advies functionaris voor gegevensbescherming",
-          "voorbeeldzinnen": [
-            "Heeft de FG al advies gegeven over deze DPIA?",
-            "We moeten de functionaris gegevensbescherming om advies vragen.",
-            "Is het advies van de FG verwerkt in de nieuwe versie?"
-          ],
-          "trefwoorden": [
-            "\\bfg\\b",
-            "functionaris (voor )?gegevensbescherming",
-            "privacy ?officer",
-            "advies .{0,30}(fg|functionaris)"
-          ],
-          "vervolgvraag": "Heeft de FG advies gegeven? Van wie, op welke datum, in welk document, en in welke versie is het advies verwerkt?"
-        }
-      ]
-    },
-    {
-      "id": "vaststelling",
-      "titel": "Vaststelling en ondertekening",
-      "beschrijving": "De DPIA wordt formeel vastgesteld door ondertekening door de verwerkingsverantwoordelijke(n), zodat duidelijk is dat die de DPIA akkoord heeft bevonden. Ook: door welke afdeling de DPIA is opgesteld.",
-      "subpunten": [
-        {
-          "id": "ondertekening",
-          "titel": "Ondertekening door de verwerkingsverantwoordelijke",
-          "voorbeeldzinnen": [
-            "Wie moet de DPIA ondertekenen?",
-            "De directeur tekent de DPIA namens de minister.",
-            "Wanneer wordt de DPIA formeel vastgesteld?"
-          ],
-          "trefwoorden": [
-            "onderteken|handtekening",
-            "tekent (de|deze) dpia|(de|deze) dpia .{0,15}teken",
-            "dpia .{0,20}vast(stellen|gesteld)|formeel vast|vaststelling",
-            "akkoord bevonden|formeel akkoord"
-          ],
-          "vervolgvraag": "Wie ondertekent de DPIA namens de verwerkingsverantwoordelijke (organisatie, directie, afdeling, naam, functie), en op welke datum?"
-        },
-        {
-          "id": "opgesteld-door",
-          "titel": "Opgesteld door",
-          "voorbeeldzinnen": [
-            "Welke afdeling heeft de DPIA opgesteld?",
-            "De DPIA is opgesteld door het privacyteam.",
-            "Wie heeft deze DPIA geschreven?"
-          ],
-          "trefwoorden": [
-            "opgesteld door",
-            "(dpia|deze) .{0,10}opgesteld",
-            "wie (heeft|hebben) .{0,20}(geschreven|opgesteld)",
-            "\\bauteur"
-          ],
-          "vervolgvraag": "Door welke afdeling is de DPIA opgesteld?"
         }
       ]
     }
