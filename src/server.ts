@@ -1,8 +1,9 @@
 import { Voz } from "@desert-ant-labs/voz";
 import * as ort from "onnxruntime-node";
-import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -18,8 +19,17 @@ const litertWasmDirectory = join(dirname(require.resolve("@litertjs/core")), "..
 const vozWasmPath = require.resolve("@desert-ant-labs/voz/wasm");
 const pdfWorkerPath = require.resolve("pdfjs-dist/legacy/build/pdf.worker.min.mjs");
 const onnxRuntimeDirectory = dirname(require.resolve("onnxruntime-web/webgpu"));
+// transformers.js heeft een eigen (nieuwere) onnxruntime-web met dezelfde bestandsnamen; die leveren we vanaf /transformers-ort/.
+const transformersPackageDirectory = join(dirname(require.resolve("@huggingface/transformers")), "..");
+const nestedTransformersOrt = join(transformersPackageDirectory, "node_modules", "onnxruntime-web", "dist");
+const transformersOrtDirectory = existsSync(nestedTransformersOrt) ? nestedTransformersOrt : onnxRuntimeDirectory;
 const pageHtml = await readFile(resolve(dirname(fileURLToPath(import.meta.url)), "../index.html"), "utf8");
 const organizationLogoPath = resolve(dirname(fileURLToPath(import.meta.url)), "../public/RVB-logo.png");
+const topicsPath = resolve(dirname(fileURLToPath(import.meta.url)), "../onderwerpen.json");
+// Onderwerpherkenning: worker-bron en het lokale embeddingmodel. De ONNX-runtime deelt de worker met
+// Voxtral (via /transformers-ort/), omdat beide transformers.js gebruiken.
+const topicWorkerPath = resolve(dirname(fileURLToPath(import.meta.url)), "../src/topicWorker.js");
+const modelsDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "../models");
 const styles = [
   ":root {\r",
   "  color-scheme: light;\r",
@@ -426,6 +436,8 @@ const styles = [
   }
 
   .shell { display: flex; width: min(100% - 48px, 1440px); min-height: 100vh; flex-direction: column; }
+  /* Tijdens de workshop past alles op één scherm; lange lijsten krijgen een eigen scrollbalk. */
+  @media (min-width: 901px) { .shell:has(#session-view:not([hidden])) { height: 100vh; } }
   .page-header { display: flex; align-items: center; gap: 22px; padding: 18px 0; }
   .organization-logo { width: 130px; height: 72px; flex: none; object-fit: contain; }
   .page-titlebar {
@@ -645,14 +657,23 @@ const styles = [
   }
   `,
   String.raw`
+  /* Live transcriptie (experimenteel) */
+  .live-option .option-tag { margin-left: 6px; }
+  .live-model-progress { display: block; height: 5px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: #e6e6e6; }
+  .live-model-progress-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: #007bc7; transition: width .25s ease; }
+  .ready-warning { color: #8a4b00; }
+  .live-lag { margin: 10px 0 0; padding: 7px 10px; border-left: 3px solid #e17000; color: #353535; background: #fff4e8; font-size: 11.5px; line-height: 1.45; }
+  .live-transcript { margin: 12px 0 0; color: #111; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .live-transcript.is-live::after { content: ""; display: inline-block; width: 7px; height: 14px; margin-left: 3px; vertical-align: -2px; background: #353535; animation: caret-blink 1s steps(1) infinite; }
+
   /* Opnameknop: hoger zodat hij meer opvalt */
-  .recording-actions .transcribe-button { min-height: 60px; padding-top: 16px; padding-bottom: 16px; font-size: 15px; }
-  .recording-actions .record-button-dot { width: 12px; height: 12px; }
+  .recording-actions .transcribe-button { min-height: 80px; padding-top: 20px; padding-bottom: 20px; font-size: 17px; }
+  .recording-actions .record-button-dot { width: 14px; height: 14px; }
   @media (min-width: 761px) and (max-height: 820px) {
-    .recording-actions .transcribe-button { min-height: 50px; padding-top: 12px; padding-bottom: 12px; font-size: 14px; }
+    .recording-actions .transcribe-button { min-height: 64px; padding-top: 14px; padding-bottom: 14px; font-size: 15px; }
   }
   @media (min-width: 761px) and (max-height: 680px) {
-    .recording-actions .transcribe-button { min-height: 42px; padding-top: 9px; padding-bottom: 9px; font-size: 13px; }
+    .recording-actions .transcribe-button { min-height: 50px; padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
   }
 
   /* Rollenblok neemt de vrije ruimte; documentblok krijgt alleen de hoogte van zijn inhoud.
@@ -696,12 +717,12 @@ const styles = [
   .session-card { min-width: 0; border: 1px solid #cccccc; border-top: 4px solid #154273; border-radius: 3px 11px 11px 11px; background: white; }
   .session-card h2 { color: #154273; font-size: 16px; letter-spacing: -.2px; }
 
-  .checklist-card { grid-column: 1; grid-row: 1; }
+  .checklist-card { display: flex; grid-column: 1; grid-row: 1; min-height: 0; flex-direction: column; }
   .session-card-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 15px 20px; border-bottom: 1px solid #e0e0e0; }
   .topic-progress { display: flex; align-items: center; gap: 12px; color: #111; font-size: 12px; font-weight: 700; white-space: nowrap; }
   .topic-progress-track { width: 140px; height: 7px; overflow: hidden; border-radius: 99px; background: #e6e6e6; }
   .topic-progress-fill { width: 0; height: 100%; border-radius: inherit; background: #154273; transition: width .25s ease; }
-  .topic-list { margin: 0; padding: 0; list-style: none; }
+  .topic-list { min-height: 0; flex: 1 1 auto; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
   .topic-item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 16px; padding: 13px 20px; border-bottom: 1px solid #e0e0e0; }
   .topic-item:last-child { border-bottom: 0; }
   .topic-checkbox { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #154273; cursor: pointer; }
@@ -719,12 +740,20 @@ const styles = [
   .generate-questions-button:not(:disabled):hover { background: #00639f; }
   .generate-questions-button:focus-visible { outline: 3px solid #8fcae7; outline-offset: 2px; }
   .generate-questions-button:disabled { cursor: not-allowed; opacity: .5; }
-  .question-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .question-item { display: grid; grid-template-columns: 8px minmax(130px, 190px) minmax(0, 1fr); align-items: baseline; gap: 12px; font-size: 12px; line-height: 1.45; }
-  .question-item::before { content: ""; width: 7px; height: 7px; background: #154273; transform: translateY(-1px); }
-  .question-item strong { color: #154273; }
+  .question-list { display: grid; gap: 6px; max-height: 30vh; margin: 12px 0 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; }
+  .question-group details { border: 1px solid #e0e0e0; border-radius: 3px 9px 9px 9px; background: white; }
+  .question-group summary { display: flex; align-items: center; gap: 10px; padding: 7px 12px; cursor: pointer; font-size: 12px; list-style: none; }
+  .question-group summary::-webkit-details-marker { display: none; }
+  .question-group summary::before { content: "▸"; color: #154273; transition: transform .15s ease; }
+  .question-group details[open] summary::before { transform: rotate(90deg); }
+  .question-group summary:hover { background: #f3f7fb; }
+  .question-group summary:focus-visible { outline: 3px solid #8fcae7; outline-offset: -3px; }
+  .question-group strong { color: #154273; }
+  .question-count { margin-left: auto; color: #535353; font-size: 11px; white-space: nowrap; }
+  .question-sublist { display: grid; gap: 4px; margin: 0; padding: 2px 14px 10px 34px; font-size: 12px; line-height: 1.45; }
   .question-text { color: #111; }
-  .question-text.is-empty { color: #757575; font-style: italic; }
+  .question-text.is-in-document { color: #6b6b6b; }
+  .question-doc-tag { display: inline-block; padding: 0 6px; border-radius: 3px 6px 6px 6px; color: #154273; background: #e3eef7; font-size: 10px; font-weight: 600; line-height: 1.6; white-space: nowrap; vertical-align: 1px; }
   .question-empty { color: #535353; font-size: 12px; }
 
   .transcript-panel { display: flex; grid-column: 2; grid-row: 1 / span 2; min-height: 0; flex-direction: column; padding: 15px 20px; contain: size; }
@@ -784,9 +813,20 @@ const styles = [
     .questions-card { padding: 12px 14px; }
     .questions-heading-row { flex-direction: column; }
     .generate-questions-button { width: 100%; }
-    .question-item { grid-template-columns: 8px minmax(0, 1fr); gap: 2px 10px; }
-    .question-item .question-text { grid-column: 2; }
     .transcript-panel { padding: 12px 14px; }
+  }
+
+  /* Checklist met drie standen (niet besproken / aangeraakt / besproken) */
+  .topic-marker { display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid #b4b4b4; border-radius: 50%; color: #535353; font-size: 12px; font-weight: 700; line-height: 1; }
+  .topic-item.is-aangeraakt .topic-marker { border-color: #e17000; color: #9c4d00; background: #fff4e8; }
+  .topic-item.is-besproken .topic-marker { border-color: #154273; color: white; background: #154273; }
+  .topic-meta { margin: 5px 0 0; color: #353535; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .topic-state-select { min-height: 30px; padding: 4px 8px; border: 1px solid #cccccc; border-radius: 3px 8px 8px 8px; color: #111; background: white; cursor: pointer; font: 600 11.5px "Segoe UI", Arial, sans-serif; }
+  .topic-state-select:focus-visible { outline: 3px solid #8fcae7; outline-offset: 1px; }
+  .topic-item.is-aangeraakt .topic-state-select { border-color: #e17000; color: #9c4d00; background: #fff4e8; }
+  .topic-item.is-besproken .topic-state-select { border-color: #8fcae7; color: #154273; background: #8fcae7; }
+  @media (max-width: 600px) {
+    .topic-state-select { grid-column: 2; justify-self: start; }
   }
   `,
   String.raw`
@@ -925,6 +965,69 @@ const styles = [
   @media (min-width: 761px) and (max-height: 680px) {
     .workspace, .session-view, .download-view, .error-message { margin-bottom: 14px; }
   }
+
+  /* Feedback front-end. Header en footer gelden voor alle schermen; de rest (banner, selectievakje,
+     panelen, knoppen) hoort bij de downloadpagina. */
+  .page-header {
+    align-items: stretch;
+    margin: 0 calc(50% - 50vw) 16px;
+    padding: 0 0 0 max(24px, calc(50vw - 720px));
+    background: white;
+  }
+  .page-header .organization-logo { align-self: center; }
+  .page-titlebar {
+    padding-right: calc(max(24px, calc(50vw - 720px)) + 22px);
+    border-radius: 0 0 0 14px;
+  }
+  .session-titlebar h1 { padding-bottom: .08em; line-height: 1.25; }
+  footer { padding: 20px 0 26px; }
+  /* De volle-breedte-header gebruikt 100vw; bij een verticale scrollbalk is dat iets breder dan het venster. */
+  body { overflow-x: clip; }
+  .download-banner-icon { margin-left: -4px; }
+  .select-all { display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+  .select-all input { width: 16px; height: 16px; flex: none; }
+  /* Zonder use case-blok neemt het gesprekkenpaneel ook de tweede rij, zodat beide panelen gelijk eindigen. */
+  .download-grid { align-items: stretch; }
+  .conversations-card:has(~ .usecase-card[hidden]) { grid-row: 1 / span 2; }
+  /* Knoppen: zelfde maat, de vrije ruimte gelijk verdeeld boven de downloadknop en onder Verwijderen. */
+  .download-card { padding-bottom: 16px; }
+  .download-summary { margin-bottom: 16px; }
+  .download-button, .delete-workshop-button { min-height: 44px; padding: 10px 18px; }
+  .download-button { margin-top: auto; }
+  .download-note { margin: 10px 0 0; }
+  .delete-workshop-button { margin-top: 10px; margin-bottom: auto; }
+  @media (min-width: 901px) {
+    .shell:has(#download-view:not([hidden])), .shell:has(#setup-view:not([hidden])) { height: 100vh; }
+    .download-card { overflow-y: auto; }
+  }
+  @media (min-width: 761px) and (max-height: 820px) {
+    .page-header { margin-bottom: 10px; padding-top: 0; padding-bottom: 0; }
+    footer { padding: 12px 0 16px; }
+    .download-card { padding-bottom: 10px; }
+    .download-summary { margin-bottom: 10px; }
+    .download-button, .delete-workshop-button { min-height: 38px; padding: 7px 16px; }
+    .download-note { margin-top: 6px; }
+    .delete-workshop-button { margin-top: 6px; }
+  }
+  @media (min-width: 761px) and (max-height: 680px) {
+    footer { padding: 8px 0 11px; }
+    .download-card { padding-bottom: 6px; }
+    .download-summary { margin-bottom: 6px; }
+    .download-button, .delete-workshop-button { min-height: 32px; padding: 5px 14px; }
+    .download-note { margin-top: 4px; }
+    .delete-workshop-button { margin-top: 4px; }
+  }
+  /* Tussenmaat (bijv. 1536×864): net te hoog voor de compacte stand, maar te laag voor de ruime. */
+  @media (min-width: 761px) and (min-height: 821px) and (max-height: 920px) {
+    .download-options { margin-top: 10px; gap: 7px; }
+    .download-option { padding: 8px 12px; }
+    .download-option:has(input:checked) { padding: 7px 11px; }
+    .download-summary { margin-top: 10px; padding: 8px 12px; }
+  }
+  @media (max-width: 760px) {
+    .page-header { padding-right: max(24px, calc(50vw - 720px)); }
+    .page-titlebar { padding-right: 12px; border-radius: 0 0 14px 14px; }
+  }
   `,
   "",
 ].join("\n");
@@ -1000,6 +1103,7 @@ const browserApp = [
   "  documentReady.textContent = contextMarkdown\r",
   "    ? \"✓ Document toegevoegd en omgezet naar Markdown\"\r",
   "    : isConvertingDocument ? \"○ Document wordt omgezet naar Markdown...\" : \"○ Document niet toegevoegd (optioneel)\";\r",
+  "  updateDocumentCoverage();\r",
   "  microphoneReady.textContent = audioInputDevice.value\r",
   "    ? `✓ ${audioInputDevice.selectedOptions[0].textContent} geselecteerd`\r",
   "    : \"✓ Microfoon wordt gecontroleerd bij start\";\r",
@@ -1353,14 +1457,32 @@ const browserApp = [
   "  speakerInputList.querySelectorAll(\".remove-speaker-button\").forEach((button) => { button.disabled = true; });\r",
   "  recordingStatus.textContent = includeSystemAudio.checked ? \"Toestemming voor audio vragen...\" : \"Toestemming voor de microfoon vragen...\";\r",
   "  recordingHint.textContent = includeSystemAudio.checked\r",
-  "    ? \"Kies een tabblad of scherm en schakel audio delen in.\"\r",
+  "    ? \"Kies 'Volledig scherm' en zet 'Systeemaudio ook delen' aan (een los venster deelt geen geluid).\"\r",
   "    : \"Sta microfoontoegang toe in je browser.\";\r",
   "\r",
   "  try {\r",
   "    if (includeSystemAudio.checked) {\r",
-  "      systemAudioStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });\r",
+  "      try {\r",
+  "        systemAudioStream = await navigator.mediaDevices.getDisplayMedia({\r",
+  "          video: true,\r",
+  "          audio: true,\r",
+  "          systemAudio: \"include\",\r",
+  "          selfBrowserSurface: \"exclude\",\r",
+  "          monitorTypeSurfaces: \"include\",\r",
+  "        });\r",
+  "      } catch (displayError) {\r",
+  "        if (!(displayError instanceof DOMException && displayError.name === \"NotSupportedError\")) throw displayError;\r",
+  "        try {\r",
+  "          systemAudioStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });\r",
+  "        } catch (fallbackError) {\r",
+  "          if (fallbackError instanceof DOMException && fallbackError.name === \"NotSupportedError\") {\r",
+  "            throw new Error(\"Deze browser kan geen computergeluid opnemen. Open de app in Google Chrome of Microsoft Edge (niet in de ingebouwde browser van VS Code of een andere app).\");\r",
+  "          }\r",
+  "          throw fallbackError;\r",
+  "        }\r",
+  "      }\r",
   "      if (!systemAudioStream.getAudioTracks().length) {\r",
-  "        throw new Error(\"Er is geen computergeluid gedeeld. Kies in het deelvenster een bron en schakel audio delen in.\");\r",
+  "        throw new Error(\"Er is geen computergeluid gedeeld. Een los venster (zoals de Teams-app) kan geen geluid delen. Kies 'Volledig scherm' en zet 'Systeemaudio ook delen' aan, of kies een browsertabblad met 'Audio van tabblad ook delen'.\");\r",
   "      }\r",
   "    }\r",
   "    mediaStream = await navigator.mediaDevices.getUserMedia({\r",
@@ -1409,6 +1531,7 @@ const browserApp = [
   "        }\r",
   "      }\r",
   "      appendSamples(outputSamples, audioContext.sampleRate);\r",
+  "      forwardLiveAudio();\r",
   "      const now = Date.now();\r",
   "      if (now - lastAudioLevelUpdate >= 100) {\r",
   "        let energy = 0;\r",
@@ -1452,6 +1575,8 @@ const browserApp = [
   "      ? \"Toegang tot de microfoon of schermdeling is geweigerd. Sta toegang toe en probeer het opnieuw.\"\r",
   "      : error instanceof DOMException && error.name === \"NotFoundError\"\r",
   "        ? \"Er is geen microfoon gevonden. Sluit een microfoon aan en probeer opnieuw.\"\r",
+  "        : error instanceof DOMException && error.name === \"NotReadableError\"\r",
+  "          ? \"De microfoon of audiobron is bezet door een ander programma (bijvoorbeeld Teams). Zet in Windows bij Geluid > Microfoon > Eigenschappen > Geavanceerd 'Toepassingen exclusieve controle geven' uit, of kies een andere microfoon.\"\r",
   "        : error instanceof Error\r",
   "          ? `De opname kon niet starten: ${error.message}`\r",
   "          : String(error);\r",
@@ -1622,6 +1747,11 @@ const browserApp = [
   "});\r",
   // Workshopscherm (na "Workshop opnemen"). Geen template literals in dit blok: het staat in String.raw.
   String.raw`
+import { createTopicTracker, TOPIC_STATES } from "./src/topics.js";
+
+const TOPIC_STATE_LABELS = { open: "Niet besproken", aangeraakt: "Aangeraakt", besproken: "Besproken" };
+const TOPIC_STATE_MARKERS = { open: "○", aangeraakt: "◐", besproken: "✓" };
+
 const setupTitlebar = document.querySelector("#setup-titlebar");
 const sessionTitlebar = document.querySelector("#session-titlebar");
 const privacyBanner = document.querySelector("#privacy-banner");
@@ -1643,33 +1773,38 @@ const questionList = document.querySelector("#question-list");
 const sessionRoleChips = document.querySelector("#session-role-chips");
 const livePlaceholder = document.querySelector("#live-placeholder");
 
-const sessionTopics = [
-  {
-    title: "Persoonsgegevens",
-    description: "Welke persoonsgegevens worden verwerkt en zijn er bijzondere persoonsgegevens bij?",
-    question: "Welke categorieën persoonsgegevens worden verwerkt, en zitten daar bijzondere persoonsgegevens tussen?",
-  },
-  {
-    title: "Gegevensverwerking",
-    description: "Hoe worden gegevens verzameld, opgeslagen, gedeeld en bewaard?",
-    question: "Hoe lang worden de gegevens bewaard en wat gebeurt ermee na afloop van die termijn?",
-  },
-  {
-    title: "Verwerkingsdoeleinden",
-    description: "Waarvoor worden de gegevens gebruikt en op welke grondslag?",
-    question: "Voor welk concreet doel worden de gegevens verwerkt, en op welke wettelijke grondslag rust dat?",
-  },
-  {
-    title: "Betrokken partijen",
-    description: "Wie is verwerkingsverantwoordelijke, wie is verwerker en wie ontvangt gegevens?",
-    question: "Welke externe partijen krijgen toegang tot de gegevens, en is er met hen een verwerkersovereenkomst?",
-  },
-  {
-    title: "Verwerkingslocaties",
-    description: "Waar worden gegevens opgeslagen en verwerkt, binnen of buiten de EU?",
-    question: "Worden gegevens buiten de EU opgeslagen of verwerkt, bijvoorbeeld door een cloudleverancier?",
-  },
-];
+// Onderwerpen staan in onderwerpen.json (in de projectmap), zodat ze zonder codewijziging aan te passen zijn.
+// title/description blijven bestaan omdat buildConversations() die gebruikt voor de download.
+let sessionTopics = [];
+let topicSettings = {};
+const sessionTopicsReady = fetch(new URL("./onderwerpen.json", document.baseURI), { cache: "no-cache" })
+  .then((response) => {
+    if (!response.ok) throw new Error("onderwerpen.json kon niet worden geladen (" + response.status + ")");
+    return response.json();
+  })
+  .then((data) => {
+    topicSettings = data.instellingen ?? {};
+    sessionTopics = data.onderwerpen.map((topic) => ({
+      id: topic.id,
+      title: topic.titel,
+      description: topic.beschrijving ?? "",
+      question: topic.subpunten?.[0]?.vervolgvraag ?? "",
+      subpoints: (topic.subpunten ?? []).map((subpoint) => ({
+        id: subpoint.id,
+        title: subpoint.titel,
+        examples: subpoint.voorbeeldzinnen ?? [],
+        keywords: subpoint.trefwoorden ?? [],
+        followUp: subpoint.vervolgvraag ?? "",
+      })),
+    }));
+    topicDiscussedAt = sessionTopics.map(() => null);
+    if (sessionStarted) renderTopics();
+    return sessionTopics;
+  });
+sessionTopicsReady.catch((error) => {
+  console.error(error);
+  showError("De onderwerpen konden niet worden geladen: " + (error instanceof Error ? error.message : String(error)));
+});
 
 let sessionStarted = false;
 let sessionFinished = false;
@@ -1717,37 +1852,54 @@ function renderRoleChips() {
 function renderTopics() {
   topicList.replaceChildren();
   sessionTopics.forEach((topic, index) => {
+    const state = topicState(index);
+    const autoState = topicAutoStates[index];
+    const isManual = Boolean(topicManualStates[index]);
     const discussedAt = topicDiscussedAt[index];
-    const isDiscussed = discussedAt !== null;
     const item = document.createElement("li");
-    item.className = isDiscussed ? "topic-item is-discussed" : "topic-item";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "topic-checkbox";
-    checkbox.id = "topic-" + index;
-    checkbox.checked = isDiscussed;
-    const descriptionId = "topic-description-" + index;
-    checkbox.setAttribute("aria-describedby", descriptionId);
-    checkbox.addEventListener("change", () => {
-      topicDiscussedAt[index] = checkbox.checked ? recordingElapsedSeconds() : null;
-      renderTopics();
-      document.getElementById("topic-" + index)?.focus();
-    });
+    // is-discussed blijft voor de bestaande opmaak (doorgestreepte titel).
+    item.className = "topic-item is-" + state + (state === "besproken" ? " is-discussed" : "");
+    const marker = document.createElement("span");
+    marker.className = "topic-marker";
+    marker.setAttribute("aria-hidden", "true");
+    marker.textContent = TOPIC_STATE_MARKERS[state];
     const copy = document.createElement("div");
     copy.className = "topic-copy";
     const title = document.createElement("label");
     title.className = "topic-title";
-    title.htmlFor = checkbox.id;
+    title.htmlFor = "topic-state-" + index;
     title.textContent = topic.title;
     const description = document.createElement("p");
     description.className = "topic-description";
-    description.id = descriptionId;
+    description.id = "topic-description-" + index;
     description.textContent = topic.description;
-    copy.append(title, description);
-    const badge = document.createElement("span");
-    badge.className = isDiscussed ? "topic-badge is-discussed" : "topic-badge";
-    badge.textContent = isDiscussed ? "✓ Besproken · " + formatTime(discussedAt) : "Nog te bespreken";
-    item.append(checkbox, copy, badge);
+    const meta = document.createElement("p");
+    meta.className = "topic-meta";
+    meta.id = "topic-meta-" + index;
+    const parts = [(autoState?.touchedCount ?? 0) + "/" + topic.subpoints.length + " subpunten geraakt"];
+    const inDocumentCount = topic.subpoints.filter((_subpoint, subIndex) => subpointInDocument(index, subIndex)).length;
+    if (inDocumentCount) parts.push(inDocumentCount + " in document");
+    if (isManual) parts.push("handmatig ingesteld");
+    if (state === "besproken" && discussedAt !== null) parts.push("besproken om " + formatTime(discussedAt));
+    meta.textContent = parts.join(" · ");
+    copy.append(title, description, meta);
+    // Handmatig overschrijven. "Automatisch" laat de herkenning weer beslissen; een andere keuze
+    // blijft staan, ook als de herkenning later iets anders vindt.
+    const select = document.createElement("select");
+    select.className = "topic-state-select";
+    select.id = "topic-state-" + index;
+    select.setAttribute("aria-describedby", meta.id);
+    const options = [["auto", "Automatisch: " + TOPIC_STATE_LABELS[autoState?.auto ?? "open"]]]
+      .concat(TOPIC_STATES.map((value) => [value, TOPIC_STATE_LABELS[value]]));
+    for (const [value, label] of options) select.add(new Option(label, value));
+    select.value = topicManualStates[index] ?? "auto";
+    select.addEventListener("change", () => {
+      topicManualStates[index] = select.value === "auto" ? null : select.value;
+      syncTopicDiscussedAt();
+      renderTopics();
+      document.getElementById("topic-state-" + index)?.focus();
+    });
+    item.append(marker, copy, select);
     topicList.append(item);
   });
   const discussedCount = topicDiscussedAt.filter((value) => value !== null).length;
@@ -1758,26 +1910,71 @@ function renderTopics() {
   renderQuestions();
 }
 
+const openQuestionTopics = new Set(); // id's van onderwerpen waarvan de vragen uitgeklapt zijn
+
 function renderQuestions() {
   questionList.replaceChildren();
-  const openTopics = sessionTopics.filter((_topic, index) => topicDiscussedAt[index] === null);
-  generateQuestionsButton.disabled = openTopics.length === 0;
-  if (!openTopics.length) {
+  // Vooraf geschreven vervolgvragen van subpunten die nog niet geraakt zijn,
+  // binnen onderwerpen die (automatisch of handmatig) nog niet besproken zijn.
+  const openQuestions = [];
+  sessionTopics.forEach((topic, index) => {
+    if (topicState(index) === "besproken") return;
+    const touched = topicAutoStates[index]?.touchedSubpoints ?? [];
+    topic.subpoints.forEach((subpoint, subIndex) => {
+      if (!touched[subIndex] && subpoint.followUp) openQuestions.push({ topic, subpoint, coverage: documentCoverage?.[index]?.[subIndex] });
+    });
+  });
+  if (!openQuestions.length) {
     const done = document.createElement("li");
     done.className = "question-empty";
     done.textContent = "Alle onderwerpen zijn besproken.";
     questionList.append(done);
     return;
   }
-  openTopics.forEach((topic) => {
+  // Per onderwerp één uitklapblok. Welke open staan wordt onthouden, want de lijst wordt
+  // bij elke nieuwe analyse opnieuw opgebouwd.
+  const groups = new Map();
+  openQuestions.forEach(({ topic, subpoint, coverage }) => {
+    if (!groups.has(topic)) groups.set(topic, []);
+    groups.get(topic).push({ text: subpoint.followUp, coverage: coverage?.inDocument ? coverage : null });
+  });
+  groups.forEach((questions, topic) => {
+    // Vragen die het document al lijkt te beantwoorden onderaan: eerst wat echt nog open ligt.
+    questions.sort((a, b) => Number(Boolean(a.coverage)) - Number(Boolean(b.coverage)));
+    const inDocumentCount = questions.filter((question) => question.coverage).length;
     const item = document.createElement("li");
-    item.className = "question-item";
+    item.className = "question-group";
+    const details = document.createElement("details");
+    details.open = openQuestionTopics.has(topic.id);
+    details.addEventListener("toggle", () => {
+      if (details.open) openQuestionTopics.add(topic.id);
+      else openQuestionTopics.delete(topic.id);
+    });
+    const summary = document.createElement("summary");
     const title = document.createElement("strong");
     title.textContent = topic.title;
-    const question = document.createElement("span");
-    question.className = questionsGenerated ? "question-text" : "question-text is-empty";
-    question.textContent = questionsGenerated ? topic.question : "Nog geen vraag gegenereerd";
-    item.append(title, question);
+    const count = document.createElement("span");
+    count.className = "question-count";
+    count.textContent = questions.length + (questions.length === 1 ? " vraag" : " vragen") + (inDocumentCount ? " · " + inDocumentCount + " in document" : "");
+    summary.append(title, count);
+    const list = document.createElement("ul");
+    list.className = "question-sublist";
+    questions.forEach(({ text, coverage }) => {
+      const question = document.createElement("li");
+      question.className = "question-text" + (coverage ? " is-in-document" : "");
+      question.textContent = text;
+      if (coverage) {
+        const tag = document.createElement("span");
+        tag.className = "question-doc-tag";
+        tag.textContent = "staat in document";
+        // Bij aanwijzen met de muis: de alinea waarop dit gebaseerd is, om het snel na te kunnen gaan.
+        question.title = "Uit het document: " + coverage.passage;
+        question.append(" ", tag);
+      }
+      list.append(question);
+    });
+    details.append(summary, list);
+    item.append(details);
     questionList.append(item);
   });
 }
@@ -1974,26 +2171,35 @@ function resetTranscriberWorker() {
 function preloadModels() {
   modelStatus.hidden = false;
   modelStatus.classList.remove("is-ready", "is-failed");
-  if (modelsPreloaded && transcriberWorker) {
-    setModelsReady();
-    return;
-  }
   modelsPreloaded = false;
   modelStatus.textContent = "Spraakmodellen worden alvast geladen...";
-  getTranscriberWorker().postMessage({ type: "preload", litertWasmDir: litertWasmDir() });
+  // Met live transcriptie is alleen het sprekermodel nog nodig (Voz alleen als terugvaloptie).
+  // De worker onthoudt geladen modellen, dus opnieuw vragen is direct klaar.
+  const liveWanted = liveCheckbox.checked && liveState !== "failed";
+  getTranscriberWorker().postMessage({ type: liveWanted ? "preload-who" : "preload", litertWasmDir: litertWasmDir() });
 }
 
-function runTranscriptionJob(audio) {
+// Zonder woorden: volledige transcriptie (Voz) + sprekers. Met woorden (van de live transcriptie): alleen sprekers.
+function runTranscriptionJob(audio, words) {
   return new Promise((resolve, reject) => {
     const id = ++transcriptionJobId;
     pendingJob = { id, resolve, reject };
-    getTranscriberWorker().postMessage({ type: "transcribe", id, audio, litertWasmDir: litertWasmDir() });
+    getTranscriberWorker().postMessage(words
+      ? { type: "diarize", id, audio, words, litertWasmDir: litertWasmDir() }
+      : { type: "transcribe", id, audio, litertWasmDir: litertWasmDir() });
   });
 }
 
 // Breekt een lopende transcriptie echt af door de worker te stoppen.
 // De modellen worden bij een volgende workshop opnieuw geladen (uit de browsercache).
 function cancelTranscription() {
+  if (liveFinish) {
+    const finish = liveFinish;
+    liveFinish = null;
+    if (voxtralWorker) voxtralWorker.postMessage({ type: "cancel" });
+    finish.reject(TRANSCRIPTION_CANCELLED);
+    return true;
+  }
   if (!pendingJob) return false;
   const job = pendingJob;
   pendingJob = null;
@@ -2001,6 +2207,369 @@ function cancelTranscription() {
   job.reject(TRANSCRIPTION_CANCELLED);
   return true;
 }
+
+// --- Live onderwerpherkenning ---
+// 1. Tijdens de opname gaat elke ~15 s het nieuwste stuk audio naar de transcriber-worker (Voz).
+// 2. De tekst die terugkomt is een definitief segment { tekst, start, eind, spreker } voor topics.js.
+// 3. topics.js voegt segmenten samen tot een venster van ~30 s en laat topic-worker.js dat scoren.
+// Voeg ?debug=1 aan de URL toe om per venster de scores en de rekentijd in de console te zien.
+const topicDebug = new URLSearchParams(location.search).get("debug") === "1";
+const topicModelReadyText = document.querySelector("#topic-model-ready");
+const LIVE_SAMPLE_RATE = 16000;
+let topicWorker = null;
+let resolveTopicModelReady;
+const topicModelReady = new Promise((resolve) => { resolveTopicModelReady = resolve; });
+let topicAnalyseId = 0;
+const topicAnalyseWaiting = new Map();
+let topicTracker = null;
+let topicAutoStates = [];
+let topicManualStates = [];
+let liveTimer = null;
+let liveChunkIndex = 0;
+let liveSampleOffset = 0;
+let liveJob = null;
+let liveJobId = 0;
+let liveListenerWorker = null;
+
+function setTopicModelStatus(text, isFailed) {
+  topicModelReadyText.textContent = text;
+  topicModelReadyText.classList.toggle("ready-error", Boolean(isFailed));
+}
+
+function topicModelFailed(detail) {
+  console.error("[onderwerpen] onderwerpherkenning niet beschikbaar:", detail);
+  setTopicModelStatus("⚠ Onderwerpherkenning niet beschikbaar; handmatig afvinken werkt wel", true);
+}
+
+// Bij het openen van de pagina alvast laden, zodat alles klaarstaat bij "Workshop opnemen".
+function startTopicWorker() {
+  sessionTopicsReady.then((topics) => {
+    topicWorker = new Worker(new URL("./topic-worker.js", document.baseURI), { type: "module" });
+    topicWorker.addEventListener("message", (event) => {
+      const message = event.data;
+      if (message.type === "status" && message.stage === "ready") {
+        setTopicModelStatus("✓ Onderwerpherkenning gereed");
+        if (topicDebug) console.info("[onderwerpen] model geladen op " + message.device);
+        resolveTopicModelReady();
+      } else if (message.type === "scores") {
+        topicAnalyseWaiting.get(message.id)?.resolve(message.scores);
+        topicAnalyseWaiting.delete(message.id);
+      } else if (message.type === "error") {
+        if (message.id === undefined) topicModelFailed(message.message);
+        else {
+          topicAnalyseWaiting.get(message.id)?.reject(new Error(message.message));
+          topicAnalyseWaiting.delete(message.id);
+        }
+      }
+    });
+    topicWorker.addEventListener("error", (event) => {
+      event.preventDefault();
+      topicModelFailed(event.message || "De worker is gestopt.");
+    });
+    topicWorker.postMessage({
+      type: "init",
+      device: topicSettings.apparaat ?? "wasm",
+      subpoints: topics.flatMap((topic) => topic.subpoints.map((subpoint) => ({ examples: subpoint.examples }))),
+    });
+  }).catch((error) => topicModelFailed(error instanceof Error ? error.message : String(error)));
+}
+
+async function analyseTopicWindow(text) {
+  await topicModelReady;
+  return new Promise((resolve, reject) => {
+    const id = ++topicAnalyseId;
+    topicAnalyseWaiting.set(id, { resolve, reject });
+    topicWorker.postMessage({ type: "analyse", id, text });
+  });
+}
+
+async function analyseTopicTexts(texts) {
+  await topicModelReady;
+  return new Promise((resolve, reject) => {
+    const id = ++topicAnalyseId;
+    topicAnalyseWaiting.set(id, { resolve, reject });
+    topicWorker.postMessage({ type: "analyseMany", id, texts });
+  });
+}
+
+// --- Meegestuurd document vooraf vergelijken met de subpunten ---
+// Elke alinea van het document wordt vergeleken met de voorbeeldzinnen, net als een live venster.
+// Een subpunt dat er al in lijkt te staan krijgt de markering "staat in document". Dat is iets anders
+// dan "besproken": het telt niet mee voor de stand van het onderwerp of voor de download.
+// Met "var", omdat updateReadiness() deze functie al aanroept voordat dit deel van de code is uitgevoerd.
+var documentCoverage = null;   // per onderwerp per subpunt { inDocument, score, passage }, of null
+var documentCoverageFor = "";  // de documenttekst waarvoor de vergelijking loopt of klaar is
+var documentCoverageError = false;
+const DOCUMENT_MAX_PASSAGES = 400;
+const DOCUMENT_BATCH = 32;
+
+// Markdown opknippen in stukken van één alinea (lange alinea's per zin, tot ~60 woorden).
+// Kopjes en korte regels worden bij de volgende alinea gevoegd.
+function documentPassages(markdown) {
+  const passages = [];
+  let carry = "";
+  for (const block of markdown.split(/\n\s*\n/)) {
+    const cleaned = block
+      .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+      .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "")
+      .replace(/\|/g, " ")
+      .replace(/-{3,}/g, " ")
+      .replace(/[*_]+/g, "");
+    const text = (carry + " " + cleaned).replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const wordCount = text.split(" ").length;
+    if (wordCount < 6) {
+      carry = text;
+      continue;
+    }
+    if (wordCount <= 80) {
+      passages.push(text);
+      carry = "";
+      continue;
+    }
+    let current = "";
+    for (const piece of (carry + "\n" + cleaned).match(/[^.!?\n]+[.!?]*/g) ?? [text]) {
+      const sentence = piece.replace(/\s+/g, " ").trim();
+      if (!sentence) continue;
+      if (current && (current + " " + sentence).split(" ").length > 60) {
+        passages.push(current);
+        current = "";
+      }
+      current = current ? current + " " + sentence : sentence;
+    }
+    if (current) passages.push(current);
+    carry = "";
+  }
+  if (carry) passages.push(carry);
+  return passages;
+}
+
+function documentCoverageCount() {
+  if (!documentCoverage) return { found: 0, total: 0 };
+  const all = documentCoverage.flat();
+  return { found: all.filter((entry) => entry.inDocument).length, total: all.length };
+}
+
+function subpointInDocument(topicIndex, subIndex) {
+  return Boolean(documentCoverage?.[topicIndex]?.[subIndex]?.inDocument);
+}
+
+function showDocumentCoverageStatus() {
+  if (!contextMarkdown) return;
+  if (documentCoverageError) documentReady.textContent = "✓ Document toegevoegd (vergelijken met de onderwerpen lukte niet)";
+  else if (!documentCoverage) documentReady.textContent = "✓ Document toegevoegd · wordt vergeleken met de onderwerpen...";
+  else {
+    const { found, total } = documentCoverageCount();
+    documentReady.textContent = found
+      ? "✓ Document toegevoegd · " + found + " van " + total + " subpunten staan er al in"
+      : "✓ Document toegevoegd · nog geen subpunten in herkend";
+  }
+}
+
+// Wordt aangeroepen vanuit updateReadiness(), dus bij elke wijziging van het document.
+function updateDocumentCoverage() {
+  if (!contextMarkdown) {
+    if (documentCoverageFor) {
+      documentCoverageFor = "";
+      documentCoverage = null;
+      documentCoverageError = false;
+      if (sessionStarted) renderTopics();
+    }
+    return;
+  }
+  if (contextMarkdown !== documentCoverageFor) void runDocumentCoverage(contextMarkdown);
+  showDocumentCoverageStatus();
+}
+
+async function runDocumentCoverage(markdown) {
+  documentCoverageFor = markdown;
+  documentCoverage = null;
+  documentCoverageError = false;
+  try {
+    const topics = await sessionTopicsReady;
+    const passages = documentPassages(markdown);
+    if (passages.length > DOCUMENT_MAX_PASSAGES) console.warn("[onderwerpen] document is lang; alleen de eerste " + DOCUMENT_MAX_PASSAGES + " stukken worden vergeleken.");
+    const used = passages.slice(0, DOCUMENT_MAX_PASSAGES);
+    const base = topicSettings.documentDrempel ?? topicSettings.drempel ?? 0.85;
+    const margin = topicSettings.trefwoordMarge ?? 0.03;
+    // e5 geeft een alinea tegen bijna elk subpunt een hoge score (bij tests 0,82-0,87). Alleen de drempel
+    // is dus niet genoeg: het subpunt moet ook duidelijk boven het gemiddelde van die alinea uitsteken.
+    // Bij tests lagen echte treffers +0,047 tot +0,089 boven het gemiddelde, ruis tot ~+0,040.
+    const lift = topicSettings.documentMarge ?? 0.045;
+    const flat = topics.flatMap((topic) => topic.subpoints.map((subpoint) => ({
+      keywords: subpoint.keywords.map((pattern) => {
+        try {
+          return new RegExp(pattern, "iu");
+        } catch {
+          return null;
+        }
+      }).filter(Boolean),
+      best: { value: -Infinity, score: -1, above: 0, passage: "" },
+    })));
+    for (let start = 0; start < used.length; start += DOCUMENT_BATCH) {
+      const part = used.slice(start, start + DOCUMENT_BATCH);
+      const scores = await analyseTopicTexts(part);
+      if (documentCoverageFor !== markdown) return; // intussen een ander document gekozen
+      scores.forEach((row, passageIndex) => {
+        const mean = row.reduce((sum, score) => sum + score, 0) / row.length;
+        row.forEach((score, index) => {
+          const entry = flat[index];
+          // Zelfde regel als live: een trefwoord in de alinea verlaagt de drempel iets.
+          const threshold = base - (entry.keywords.some((pattern) => pattern.test(part[passageIndex])) ? margin : 0);
+          // value >= 0 betekent: boven de drempel én duidelijk boven het gemiddelde van de alinea.
+          const value = Math.min(score - threshold, score - mean - lift);
+          if (value > entry.best.value) entry.best = { value, score, above: score - mean, passage: part[passageIndex] };
+        });
+      });
+    }
+    let offset = 0;
+    documentCoverage = topics.map((topic) => topic.subpoints.map(() => {
+      const { best } = flat[offset++];
+      return { inDocument: best.value >= 0, score: best.score, above: best.above, passage: best.passage };
+    }));
+    if (topicDebug) {
+      console.groupCollapsed("[onderwerpen] document vergeleken · " + used.length + " stukken");
+      console.table(topics.flatMap((topic, topicIndex) => topic.subpoints.map((subpoint, subIndex) => {
+        const entry = documentCoverage[topicIndex][subIndex];
+        return { subpunt: topic.title + " › " + subpoint.title, score: Number(entry.score.toFixed(3)), bovenGemiddelde: Number(entry.above.toFixed(3)), inDocument: entry.inDocument ? "✓" : "", alinea: entry.passage.slice(0, 120) };
+      })).sort((a, b) => b.bovenGemiddelde - a.bovenGemiddelde));
+      console.groupEnd();
+    }
+  } catch (error) {
+    if (documentCoverageFor !== markdown) return;
+    console.warn("[onderwerpen] document vergelijken mislukt:", error);
+    documentCoverageError = true;
+  }
+  showDocumentCoverageStatus();
+  if (sessionStarted) renderTopics();
+}
+
+function topicState(index) {
+  return topicManualStates[index] ?? topicAutoStates[index]?.auto ?? "open";
+}
+
+// topicDiscussedAt bepaalt later hoe de download in gesprekken wordt geknipt. Automatisch besproken:
+// het einde van het venster dat de doorslag gaf. Handmatig besproken: het moment van de keuze.
+function syncTopicDiscussedAt() {
+  sessionTopics.forEach((_topic, index) => {
+    if (topicState(index) !== "besproken") topicDiscussedAt[index] = null;
+    else if (topicDiscussedAt[index] === null) {
+      const autoAt = topicManualStates[index] ? null : topicAutoStates[index]?.discussedAt;
+      topicDiscussedAt[index] = autoAt ?? recordingElapsedSeconds();
+    }
+  });
+}
+
+function onTopicStates(states) {
+  const before = JSON.stringify(topicAutoStates);
+  topicAutoStates = states;
+  if (JSON.stringify(states) === before) return;
+  syncTopicDiscussedAt();
+  renderTopics();
+}
+
+function startLiveTopics() {
+  stopLiveTopics();
+  topicAutoStates = [];
+  topicManualStates = sessionTopics.map(() => null);
+  topicTracker = createTopicTracker({
+    topics: sessionTopics,
+    settings: topicSettings,
+    analyse: analyseTopicWindow,
+    onChange: onTopicStates,
+    debug: topicDebug,
+  });
+  liveChunkIndex = 0;
+  liveSampleOffset = 0;
+  liveJob = null;
+  voxtralPending = null;
+  liveTimer = window.setInterval(sendLiveFragment, 1000);
+}
+
+// Stopt alleen het doorsturen van audio; de stand van de checklist blijft staan.
+function stopLiveFeed() {
+  window.clearInterval(liveTimer);
+  liveTimer = null;
+}
+
+function stopLiveTopics() {
+  stopLiveFeed();
+  topicTracker?.stop();
+  topicTracker = null;
+  liveJob = null;
+}
+
+// Leest nieuwe audio uit recordingChunks (de bestaande opnamebuffer), zonder die aan te passen.
+// Alleen nodig als Voxtral (live transcriptie) niet draait: dan levert die de tekst al, veel sneller.
+function sendLiveFragment() {
+  if (liveActive) {
+    // Bijhouden tot waar de audio al door Voxtral gedekt is, zodat Voz bij uitval van Voxtral vanaf hier verdergaat.
+    for (; liveChunkIndex < recordingChunks.length; liveChunkIndex++) liveSampleOffset += recordingChunks[liveChunkIndex].length;
+    return;
+  }
+  if (!isRecording || liveJob || !topicTracker || recordingChunks.length < liveChunkIndex) return;
+  const pending = recordingChunks.slice(liveChunkIndex);
+  const available = pending.reduce((total, chunk) => total + chunk.length, 0);
+  if (available < (topicSettings.liveFragmentSeconden ?? 15) * LIVE_SAMPLE_RATE) return;
+  liveChunkIndex += pending.length;
+  // Loopt Voz achter (trager dan realtime)? Dan alleen het laatste venster transcriberen en ouder geluid overslaan.
+  const skip = Math.max(0, available - (topicSettings.vensterSeconden ?? 30) * LIVE_SAMPLE_RATE);
+  const samples = new Float32Array(available - skip);
+  let position = -skip;
+  for (const chunk of pending) {
+    for (let i = 0; i < chunk.length; i++, position++) {
+      if (position >= 0) samples[position] = chunk[i] / 32768;
+    }
+  }
+  liveJob = { id: ++liveJobId, start: (liveSampleOffset + skip) / LIVE_SAMPLE_RATE, label: "live-transcriptie #" + liveJobId + " (" + Math.round(samples.length / LIVE_SAMPLE_RATE) + " s audio" + (skip ? ", " + Math.round(skip / LIVE_SAMPLE_RATE) + " s overgeslagen" : "") + ")" };
+  liveSampleOffset += available;
+  const worker = getTranscriberWorker();
+  if (liveListenerWorker !== worker) {
+    worker.addEventListener("message", onLiveTranscription);
+    liveListenerWorker = worker;
+  }
+  if (topicDebug) console.time(liveJob.label);
+  worker.postMessage({ type: "transcribe-live", id: liveJob.id, samples }, [samples.buffer]);
+}
+
+function onLiveTranscription(event) {
+  const message = event.data;
+  if ((message.type !== "live-result" && message.type !== "live-error") || message.id !== liveJob?.id) return;
+  const job = liveJob;
+  liveJob = null;
+  if (topicDebug) console.timeEnd(job.label);
+  if (message.type === "live-error") {
+    console.warn("[onderwerpen] live fragment niet getranscribeerd:", message.message);
+    return;
+  }
+  if (!message.words.length) return;
+  const segment = {
+    tekst: message.words.map((word) => word.text).join(" "),
+    start: job.start + message.words[0].start,
+    eind: job.start + message.words[message.words.length - 1].end,
+    spreker: null,
+  };
+  topicTracker?.addSegment(segment);
+}
+
+// Voxtral stuurt losse stukjes tekst (soms halve woorden) met een geschatte tijd in de opname.
+// Die bundelen we tot segmenten: per zin, of na een paar seconden als er geen leesteken komt.
+const VOXTRAL_SEGMENT_SECONDS = 4;
+let voxtralPending = null; // { tekst, start, eind }
+
+function addVoxtralTextToTopics(text, time) {
+  if (!topicTracker || !text || typeof time !== "number") return;
+  if (!voxtralPending) voxtralPending = { tekst: "", start: time, eind: time };
+  voxtralPending.tekst += text;
+  voxtralPending.eind = time;
+  if (/[.?!]\s*$/.test(text) || time - voxtralPending.start >= VOXTRAL_SEGMENT_SECONDS) {
+    const segment = { tekst: voxtralPending.tekst.trim(), start: voxtralPending.start, eind: voxtralPending.eind, spreker: null };
+    voxtralPending = null;
+    topicTracker.addSegment(segment);
+  }
+}
+
+startTopicWorker();
 
 async function submitRecording(audio) {
   setBusy(true);
@@ -2012,7 +2581,8 @@ async function submitRecording(audio) {
   progressIcon.classList.remove("complete-icon");
   setProgress({ stage: "loading_model", message: "Voz-model klaarmaken..." });
   try {
-    const message = await runTranscriptionJob(audio);
+    // Live transcriptie gelukt? Dan alleen nog sprekers herkennen; anders de gewone transcriptie.
+    const message = (liveActive ? await finishLiveTranscription(audio) : null) ?? await runTranscriptionJob(audio);
     const result = message.result;
     if (message.diarizeError) {
       showError("Transcriptie is klaar, maar sprekerherkenning is mislukt: " + message.diarizeError);
@@ -2460,6 +3030,7 @@ function enterSessionView() {
   sessionDate.textContent = workshopDate.toLocaleDateString("nl-NL", { day: "2-digit", month: "2-digit", year: "numeric" });
   sessionTitle.textContent = workshopTitle;
   renderRoleChips();
+  startLiveTopics();
   renderTopics();
   sessionRecordingState.hidden = false;
   pauseButton.hidden = false;
@@ -2472,6 +3043,7 @@ function enterSessionView() {
   livePlaceholder.classList.add("is-live");
   livePlaceholder.textContent = "Opname loopt. De transcriptie wordt gemaakt zodra u het gesprek afrondt.";
   updateSessionClock();
+  startLiveSession();
   preloadModels();
   setupTitlebar.hidden = true;
   privacyBanner.hidden = true;
@@ -2535,7 +3107,8 @@ function togglePause() {
   livePlaceholder.classList.toggle("is-live", !isPaused);
   livePlaceholder.textContent = isPaused
     ? "Opname gepauzeerd. Er wordt nu niets opgenomen."
-    : "Opname loopt. De transcriptie wordt gemaakt zodra u het gesprek afrondt.";
+    : runningPlaceholderText();
+  liveTranscript.classList.toggle("is-live", liveActive && !isPaused);
   setAudioLevel(0);
   updateSessionClock();
 }
@@ -2546,6 +3119,7 @@ function onSessionRecordingStopped() {
     isPaused = false;
   }
   recordingEndedAt = Date.now();
+  stopLiveFeed();
   updateSessionClock();
   showDownloadView();
 }
@@ -2605,6 +3179,9 @@ downloadFilesButton.addEventListener("click", () => { void downloadFiles(); });
 const deleteWorkshopButton = document.querySelector("#delete-workshop");
 
 function discardWorkshop() {
+  stopLiveTopics();
+  topicAutoStates = [];
+  topicManualStates = [];
   renderedSentences = [];
   completedText = "";
   conversations = [];
@@ -2634,6 +3211,219 @@ deleteWorkshopButton.addEventListener("click", () => {
   window.alert("Workshop verwijderd en niet opgeslagen.");
   showSetupView();
 });
+
+// --- Live transcriptie met Voxtral (experimenteel, branch voxtral-live) ---
+// Het model laadt al op de startpagina zodra de optie aan staat, zodat het klaarstaat als de workshop begint.
+const liveCheckbox = document.querySelector("#use-live-transcription");
+const liveReady = document.querySelector("#live-ready");
+const liveProgressBar = document.querySelector("#live-model-progress");
+const liveProgressFill = document.querySelector("#live-model-progress-fill");
+const liveTranscript = document.querySelector("#live-transcript");
+const liveLag = document.querySelector("#live-lag");
+const LIVE_STORAGE_KEY = "voz-transcriber.liveTranscription";
+
+let voxtralWorker = null;
+let liveState = "off"; // off | loading | ready | failed
+let liveProgress = 0;
+let liveInitializing = false;
+let liveError = "";
+let liveActive = false; // er loopt een live sessie tijdens deze opname
+let liveForwardedChunks = 0;
+let liveFinish = null; // wacht op het "done"-bericht na het afronden
+
+function getVoxtralWorker() {
+  if (!voxtralWorker) {
+    voxtralWorker = new Worker(new URL("./voxtral-worker.js", document.baseURI), { type: "module" });
+    voxtralWorker.addEventListener("message", handleVoxtralMessage);
+    voxtralWorker.addEventListener("error", (event) => {
+      event.preventDefault();
+      if (voxtralWorker) voxtralWorker.terminate();
+      voxtralWorker = null;
+      liveFailed(event.message || "De achtergrondverwerking is gestopt.");
+    });
+  }
+  return voxtralWorker;
+}
+
+function liveFailed(message) {
+  liveState = "failed";
+  liveError = message;
+  liveInitializing = false;
+  if (liveFinish) {
+    const finish = liveFinish;
+    liveFinish = null;
+    finish.reject(new Error(message));
+  }
+  if (liveActive) {
+    liveActive = false;
+    liveTranscript.classList.remove("is-live");
+    livePlaceholder.hidden = false;
+    livePlaceholder.classList.remove("is-live");
+    livePlaceholder.textContent = "Live transcriptie is gestopt (" + message + "). Na het afronden wordt de gewone transcriptie gebruikt.";
+  }
+  updateLiveStatus();
+}
+
+function handleVoxtralMessage(event) {
+  const message = event.data;
+  if (message.type === "load-progress") {
+    liveState = "loading";
+    liveProgress = message.progress;
+    liveInitializing = message.phase === "init";
+    updateLiveStatus();
+  } else if (message.type === "ready") {
+    liveState = "ready";
+    liveProgress = 1;
+    liveInitializing = false;
+    updateLiveStatus();
+    if (liveActive && !liveTranscript.textContent) livePlaceholder.textContent = runningPlaceholderText();
+  } else if (message.type === "load-error" || message.type === "session-error") {
+    liveFailed(message.message);
+  } else if (message.type === "text") {
+    appendLiveText(message.text);
+    if (liveActive || liveFinish) addVoxtralTextToTopics(message.text, message.time);
+  } else if (message.type === "position") {
+    updateLivePosition(message);
+  } else if (message.type === "done" && liveFinish) {
+    const finish = liveFinish;
+    liveFinish = null;
+    finish.resolve(message);
+  }
+}
+
+function updateLiveStatus() {
+  const enabled = liveCheckbox.checked;
+  liveReady.hidden = !enabled;
+  liveReady.classList.remove("ready-warning");
+  liveProgressBar.hidden = !(enabled && liveState === "loading" && !liveInitializing);
+  liveProgressFill.style.width = Math.round(liveProgress * 100) + "%";
+  if (!enabled) return;
+  if (liveState === "ready") {
+    liveReady.textContent = "✓ Live transcriptie staat klaar";
+  } else if (liveState === "failed") {
+    liveReady.classList.add("ready-warning");
+    liveReady.textContent = "○ Live transcriptie niet beschikbaar: " + liveError + " De gewone transcriptie wordt gebruikt.";
+  } else if (liveInitializing) {
+    liveReady.textContent = "○ Live-model wordt klaargezet op de videokaart...";
+  } else {
+    liveReady.textContent = "○ Live-model wordt geladen: " + Math.round(liveProgress * 100) + "% (u kunt al starten)";
+  }
+}
+
+function setLiveEnabled(enabled) {
+  try { window.localStorage.setItem(LIVE_STORAGE_KEY, enabled ? "1" : "0"); } catch {}
+  if (enabled) {
+    if (liveState === "off" || liveState === "failed") {
+      liveState = "loading";
+      liveProgress = 0;
+      liveInitializing = false;
+      getVoxtralWorker().postMessage({ type: "load" });
+    }
+  } else {
+    // Uitzetten geeft het geheugen van de videokaart weer vrij.
+    if (voxtralWorker) voxtralWorker.terminate();
+    voxtralWorker = null;
+    liveState = "off";
+    liveProgress = 0;
+  }
+  updateLiveStatus();
+}
+
+function runningPlaceholderText() {
+  if (!liveActive) return "Opname loopt. De transcriptie wordt gemaakt zodra u het gesprek afrondt.";
+  return liveState === "ready"
+    ? "Live transcriptie loopt. De tekst verschijnt hier terwijl er gesproken wordt."
+    : "Het live-model wordt nog geladen. Daarna haalt de transcriptie de opname in.";
+}
+
+function startLiveSession() {
+  liveForwardedChunks = 0;
+  liveTranscript.textContent = "";
+  liveTranscript.hidden = true;
+  liveLag.hidden = true;
+  livePlaceholder.hidden = false;
+  liveActive = liveCheckbox.checked && liveState !== "failed" && liveState !== "off";
+  liveTranscript.classList.toggle("is-live", liveActive);
+  if (!liveActive) return;
+  getVoxtralWorker().postMessage({ type: "start" });
+  livePlaceholder.textContent = runningPlaceholderText();
+}
+
+// Wordt aangeroepen vanuit de opname (onaudioprocess): stuurt nieuwe 16 kHz-samples naar de Voxtral-worker.
+function forwardLiveAudio() {
+  if (!liveActive || !voxtralWorker) return;
+  while (liveForwardedChunks < recordingChunks.length) {
+    const chunk = recordingChunks[liveForwardedChunks++];
+    const samples = new Float32Array(chunk.length);
+    for (let i = 0; i < chunk.length; i++) samples[i] = chunk[i] / 32768;
+    voxtralWorker.postMessage({ type: "audio", samples }, [samples.buffer]);
+  }
+}
+
+// Toont hoeveel de live transcriptie achterloopt (tijdens de opname) of hoe ver het inhalen is (na afronden).
+let liveFinishAudioSeconds = 0;
+function updateLivePosition({ seconds, stepsPerSecond, realtimeStepsPerSecond }) {
+  const speed = stepsPerSecond / realtimeStepsPerSecond;
+  liveLag.dataset.speed = speed.toFixed(2);
+  if (liveFinish) {
+    const progress = liveFinishAudioSeconds ? Math.min(seconds / liveFinishAudioSeconds, 1) : undefined;
+    setProgress({
+      stage: "transcribing",
+      progress,
+      message: "Live transcriptie haalt de opname op: " + formatTime(seconds) + " van " + formatTime(liveFinishAudioSeconds) + " (" + Math.round(speed * 100) + "% van real time)",
+    });
+    return;
+  }
+  if (!liveActive) return;
+  const lag = Math.max(0, recordingElapsedSeconds() - seconds);
+  liveLag.hidden = lag < 5;
+  liveLag.textContent = "De live tekst loopt " + Math.round(lag) + " seconden achter op de opname (snelheid " + Math.round(speed * 100) + "% van real time).";
+}
+
+function appendLiveText(text) {
+  if (!liveActive && !liveFinish) return;
+  const body = liveTranscript.parentElement;
+  const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+  livePlaceholder.hidden = true;
+  liveTranscript.hidden = false;
+  liveTranscript.textContent += text;
+  if (nearBottom) body.scrollTop = body.scrollHeight;
+}
+
+// Na "Gesprek afronden": wacht tot Voxtral de laatste audio heeft uitgeschreven en laat dan alleen
+// de sprekers herkennen. Geeft null terug als de gewone transcriptie moet worden gebruikt.
+async function finishLiveTranscription(audio) {
+  liveActive = false;
+  liveTranscript.classList.remove("is-live");
+  if (liveState !== "ready" || !voxtralWorker) {
+    if (voxtralWorker) voxtralWorker.postMessage({ type: "cancel" });
+    return null;
+  }
+  liveFinishAudioSeconds = recordingElapsedSeconds();
+  liveLag.hidden = true;
+  setProgress({ stage: "transcribing", message: "Laatste stuk van de live transcriptie afronden..." });
+  let live;
+  try {
+    live = await new Promise((resolve, reject) => {
+      liveFinish = { resolve, reject };
+      voxtralWorker.postMessage({ type: "end" });
+    });
+  } catch (error) {
+    if (error === TRANSCRIPTION_CANCELLED) throw error;
+    return null;
+  }
+  if (!live.words.length) return null;
+  return runTranscriptionJob(audio, live.words);
+}
+
+liveCheckbox.addEventListener("change", () => setLiveEnabled(liveCheckbox.checked));
+try {
+  if (window.localStorage.getItem(LIVE_STORAGE_KEY) === "1") {
+    liveCheckbox.checked = true;
+    setLiveEnabled(true);
+  }
+} catch {}
+updateLiveStatus();
 `,
   "",
 ].join("\n");
@@ -2712,6 +3502,68 @@ async function wavToSamples(blob) {
   return samples;
 }
 
+// Voz mag maar één transcriptie tegelijk doen. Live fragmenten en de eindtranscriptie wachten op elkaar.
+let vozQueue = Promise.resolve();
+function withVoz(task) {
+  const run = vozQueue.then(task, task);
+  vozQueue = run.catch(() => {});
+  return run;
+}
+
+// Live fragment (voor onderwerpherkenning tijdens de opname): alleen tekst + tijden, geen sprekers.
+// Who werkt op de hele opname; per los fragment zouden de sprekernummers niet met elkaar kloppen.
+async function transcribeLive(id, samples) {
+  try {
+    const voz = await ensureVoz();
+    const result = await withVoz(() => voz.transcribe(samples));
+    post("live-result", { id, words: result.words.map((word) => ({ text: word.text, start: word.start, end: word.end })) });
+  } catch (error) {
+    post("live-error", { id, message: errorText(error) });
+  }
+}
+
+// Koppel elk woord aan de spreker met de meeste overlap in tijd.
+function assignSpeakers(words, diarization) {
+  return words.map((word) => {
+    const overlaps = new Map();
+    for (const turn of diarization.turns) {
+      const overlap = Math.max(0, Math.min(word.end, turn.end) - Math.max(word.start, turn.start));
+      if (overlap > 0) overlaps.set(turn.speaker, (overlaps.get(turn.speaker) ?? 0) + overlap);
+    }
+    let speaker = null;
+    let longestOverlap = 0;
+    for (const [candidate, overlap] of overlaps) {
+      if (overlap > longestOverlap) {
+        speaker = candidate;
+        longestOverlap = overlap;
+      }
+    }
+    return Object.assign({}, word, { speaker });
+  });
+}
+
+// Alleen sprekerherkenning, voor woorden die al live door Voxtral zijn uitgeschreven.
+async function diarizeOnly(id, audio, words, litertWasmDir) {
+  const startedAt = performance.now();
+  try {
+    const samples = await wavToSamples(audio);
+    const duration = samples.length / 16000;
+    const elapsed = () => (performance.now() - startedAt) / 1000;
+    try {
+      post("stage", { id, stage: "loading_speakers" });
+      const who = await ensureWho(litertWasmDir);
+      post("stage", { id, stage: "diarizing" });
+      const diarization = await who.diarize(samples, { sampleRate: 16000 });
+      post("result", { id, result: { words: assignSpeakers(words, diarization), speakerCount: diarization.speakerCount, duration, processingTime: elapsed() } });
+    } catch (error) {
+      const unlabeled = words.map((word) => Object.assign({}, word, { speaker: null }));
+      post("result", { id, result: { words: unlabeled, speakerCount: 0, duration, processingTime: elapsed() }, diarizeError: errorText(error) });
+    }
+  } catch (error) {
+    post("error", { id, message: errorText(error) });
+  }
+}
+
 function plainResult(result, words, speakerCount) {
   return { words, speakerCount, duration: result.duration, processingTime: result.processingTime };
 }
@@ -2721,9 +3573,9 @@ async function transcribe(id, audio, litertWasmDir) {
     post("stage", { id, stage: "loading_model" });
     const voz = await ensureVoz();
     post("stage", { id, stage: "transcribing" });
-    const result = await voz.transcribe(audio, {
+    const result = await withVoz(() => voz.transcribe(audio, {
       onProgress: (progress) => post("transcribe-progress", { id, progress }),
-    });
+    }));
     const baseWords = result.words.map((word) => ({ text: word.text, start: word.start, end: word.end }));
     try {
       post("stage", { id, stage: "loading_speakers" });
@@ -2732,23 +3584,7 @@ async function transcribe(id, audio, litertWasmDir) {
       // In een worker bestaat geen (Offline)AudioContext om audio te decoderen. Onze opname is een
       // 16 kHz mono 16-bit WAV (zie encodeWav), dus de samples kunnen we hier zelf uitlezen.
       const diarization = await who.diarize(await wavToSamples(audio), { sampleRate: 16000 });
-      const words = baseWords.map((word) => {
-        const overlaps = new Map();
-        for (const turn of diarization.turns) {
-          const overlap = Math.max(0, Math.min(word.end, turn.end) - Math.max(word.start, turn.start));
-          if (overlap > 0) overlaps.set(turn.speaker, (overlaps.get(turn.speaker) ?? 0) + overlap);
-        }
-        let speaker = null;
-        let longestOverlap = 0;
-        for (const [candidate, overlap] of overlaps) {
-          if (overlap > longestOverlap) {
-            speaker = candidate;
-            longestOverlap = overlap;
-          }
-        }
-        return Object.assign({}, word, { speaker });
-      });
-      post("result", { id, result: plainResult(result, words, diarization.speakerCount) });
+      post("result", { id, result: plainResult(result, assignSpeakers(baseWords, diarization), diarization.speakerCount) });
     } catch (error) {
       const words = baseWords.map((word) => Object.assign({}, word, { speaker: null }));
       post("result", { id, result: plainResult(result, words, 0), diarizeError: errorText(error) });
@@ -2765,8 +3601,282 @@ self.addEventListener("message", (event) => {
       .then(() => ensureWho(message.litertWasmDir))
       .then(() => post("preloaded", {}))
       .catch((error) => post("preload-error", { message: errorText(error) }));
+  } else if (message.type === "preload-who") {
+    ensureWho(message.litertWasmDir)
+      .then(() => post("preloaded", {}))
+      .catch((error) => post("preload-error", { message: errorText(error) }));
   } else if (message.type === "transcribe") {
     void transcribe(message.id, message.audio, message.litertWasmDir);
+  } else if (message.type === "transcribe-live") {
+    void transcribeLive(message.id, message.samples);
+  } else if (message.type === "diarize") {
+    void diarizeOnly(message.id, message.audio, message.words, message.litertWasmDir);
+  }
+});
+`;
+
+// Web worker voor live transcriptie met Voxtral Mini 4B Realtime (WebGPU, experimenteel).
+// Staat in String.raw: geen backticks of dollar-accolade gebruiken.
+const voxtralWorker = String.raw`
+import {
+  env,
+  BaseStreamer,
+  VoxtralRealtimeForConditionalGeneration,
+  VoxtralRealtimeProcessor,
+} from "@huggingface/transformers";
+
+// ONNX Runtime-bestanden van onze eigen server, niet van een CDN.
+env.backends.onnx.wasm.wasmPaths = new URL("./transformers-ort/", self.location.href).href;
+
+const MODEL_ID = "onnx-community/Voxtral-Mini-4B-Realtime-2602-ONNX";
+const SAMPLE_RATE = 16000;
+const MODEL_FILE_COUNT = 3;
+// Voxtral geeft tekst met een kleine vertraging t.o.v. de audio (aanbevolen instelling: 480 ms).
+const TRANSCRIPTION_DELAY_SECONDS = 0.48;
+// Lange gesprekken worden in stukken verwerkt, zodat het geheugen (KV-cache) niet blijft groeien.
+const SEGMENT_SECONDS = 240;
+// Extra stilte aan het einde, zodat de laatste woorden (die met vertraging komen) nog worden uitgeschreven.
+const END_PADDING_SECONDS = 2;
+// Maximale hoeveelheid extra audio die in één keer naar het model gaat als de live tekst achterloopt.
+const MAX_BATCH_SECONDS = 4;
+
+let loadPromise;
+let model;
+let processor;
+let session = null;
+
+function post(type, data) {
+  self.postMessage(Object.assign({ type }, data));
+}
+
+function errorText(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function waitUntil(condition) {
+  return new Promise((resolve) => {
+    if (condition()) return resolve();
+    const timer = setInterval(() => {
+      if (condition()) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, 40);
+  });
+}
+
+function load() {
+  if (!loadPromise) {
+    loadPromise = (async () => {
+      if (!navigator.gpu) throw new Error("WebGPU is niet beschikbaar in deze browser.");
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) throw new Error("Er is geen geschikte videokaart (WebGPU) gevonden.");
+      const progressByFile = new Map();
+      const loadedModel = await VoxtralRealtimeForConditionalGeneration.from_pretrained(MODEL_ID, {
+        dtype: { audio_encoder: "q4f16", embed_tokens: "q4f16", decoder_model_merged: "q4f16" },
+        device: "webgpu",
+        progress_callback: (info) => {
+          if (info.status !== "progress" || !info.file || !info.file.endsWith(".onnx_data") || !info.total) return;
+          progressByFile.set(info.file, info.loaded / info.total);
+          let sum = 0;
+          for (const value of progressByFile.values()) sum += value;
+          post("load-progress", { progress: Math.min(sum / MODEL_FILE_COUNT, 1) });
+        },
+      });
+      post("load-progress", { progress: 1, phase: "init" });
+      const loadedProcessor = await VoxtralRealtimeProcessor.from_pretrained(MODEL_ID);
+      model = loadedModel;
+      processor = loadedProcessor;
+      post("ready", {});
+    })();
+    loadPromise.catch((error) => {
+      loadPromise = undefined;
+      post("load-error", { message: errorText(error) });
+    });
+  }
+  return loadPromise;
+}
+
+// Groeiende audiobuffer met absolute sample-indexen; oude audio wordt weggegooid zodra die verwerkt is.
+class SampleBuffer {
+  constructor() {
+    this.data = new Float32Array(SAMPLE_RATE * 30);
+    this.start = 0;
+    this.end = 0;
+  }
+  push(samples) {
+    const used = this.end - this.start;
+    if (used + samples.length > this.data.length) {
+      const next = new Float32Array(Math.max(this.data.length * 2, used + samples.length));
+      next.set(this.data.subarray(0, used));
+      this.data = next;
+    }
+    this.data.set(samples, used);
+    this.end += samples.length;
+  }
+  slice(from, to) {
+    return this.data.slice(from - this.start, to - this.start);
+  }
+  dropBefore(index) {
+    const drop = index - this.start;
+    if (drop < SAMPLE_RATE * 5) return;
+    this.data.copyWithin(0, drop, this.end - this.start);
+    this.start = index;
+  }
+}
+
+function addText(current, delta, time) {
+  current.text += delta;
+  for (const part of delta.split(/(\s+)/)) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) {
+      current.atWordStart = true;
+      continue;
+    }
+    const last = current.words[current.words.length - 1];
+    if (current.atWordStart || !last) {
+      if (last) last.end = Math.max(last.start, time);
+      current.words.push({ text: part, start: time, end: time + 0.08 });
+      current.atWordStart = false;
+    } else {
+      last.text += part;
+      last.end = time + 0.08;
+    }
+  }
+  post("text", { text: delta, time });
+}
+
+// Verwerkt een stuk van maximaal SEGMENT_SECONDS, beginnend bij sample segmentStart.
+// Geeft de sample-index terug waar het volgende stuk moet beginnen, of null als de audio op is.
+async function runSegment(current, segmentStart) {
+  const proc = processor;
+  const firstSamples = proc.num_samples_first_audio_chunk;
+  await waitUntil(() => current.buffer.end >= segmentStart + firstSamples || current.ended || current.cancelled);
+  if (current.cancelled) return null;
+  if (current.buffer.end <= segmentStart) return null;
+  if (current.buffer.end < segmentStart + firstSamples) {
+    current.buffer.push(new Float32Array(segmentStart + firstSamples - current.buffer.end));
+  }
+
+  const firstInputs = await proc(current.buffer.slice(segmentStart, segmentStart + firstSamples), {
+    is_streaming: true,
+    is_first_audio_chunk: true,
+  });
+  const { hop_length: hopLength, n_fft: nFft } = proc.feature_extractor.config;
+  const windowHalf = Math.floor(nFft / 2);
+  const samplesPerToken = proc.audio_length_per_tok * hopLength;
+  const secondsPerToken = samplesPerToken / SAMPLE_RATE;
+  const segmentOffset = segmentStart / SAMPLE_RATE;
+  let nextStart = null;
+
+  async function* inputFeatures() {
+    yield firstInputs.input_features;
+    let melFrame = proc.num_mel_frames_first_audio_chunk;
+    let startIndex = segmentStart + melFrame * hopLength - windowHalf;
+    while (!current.cancelled) {
+      if ((startIndex - segmentStart) / SAMPLE_RATE >= SEGMENT_SECONDS) {
+        nextStart = startIndex;
+        break;
+      }
+      const endNeeded = startIndex + proc.num_samples_per_audio_chunk;
+      await waitUntil(() => current.buffer.end >= endNeeded || current.ended || current.cancelled);
+      if (current.cancelled || current.buffer.end < endNeeded) break;
+      // Bij achterstand meerdere stappen tegelijk aanbieden, maar begrensd: te grote stukken laten ONNX Runtime overlopen (Integer overflow).
+      const batchLimit = endNeeded + MAX_BATCH_SECONDS * SAMPLE_RATE;
+      let batchEnd = endNeeded;
+      while (batchEnd + samplesPerToken <= current.buffer.end && batchEnd + samplesPerToken <= batchLimit) batchEnd += samplesPerToken;
+      const inputs = await proc(current.buffer.slice(startIndex, batchEnd), {
+        is_streaming: true,
+        is_first_audio_chunk: false,
+      });
+      yield inputs.input_features;
+      melFrame += inputs.input_features.dims[2];
+      startIndex = segmentStart + melFrame * hopLength - windowHalf;
+      current.buffer.dropBefore(startIndex - SAMPLE_RATE);
+    }
+  }
+
+  const tokenizer = proc.tokenizer;
+  const specialIds = new Set(tokenizer.all_special_ids.map(BigInt));
+  let tokenCache = [];
+  let printedLength = 0;
+  let isPrompt = true;
+  let step = 0;
+  const segmentStartedAt = performance.now();
+
+  const streamer = new (class extends BaseStreamer {
+    put(value) {
+      if (current.cancelled) return;
+      if (isPrompt) {
+        isPrompt = false;
+        return;
+      }
+      step += 1;
+      // Hoe ver is de transcriptie in de audio, en hoe snel (voor real time zijn 1/secondsPerToken stappen per seconde nodig)?
+      if (step % 25 === 0) {
+        post("position", {
+          seconds: segmentOffset + step * secondsPerToken,
+          stepsPerSecond: step / ((performance.now() - segmentStartedAt) / 1000),
+          realtimeStepsPerSecond: 1 / secondsPerToken,
+        });
+      }
+      const tokens = value[0];
+      if (tokens.length === 1 && specialIds.has(tokens[0])) return;
+      tokenCache = tokenCache.concat(tokens);
+      const text = tokenizer.decode(tokenCache, { skip_special_tokens: true });
+      const delta = text.slice(printedLength);
+      printedLength = text.length;
+      if (delta) addText(current, delta, Math.max(0, segmentOffset + step * secondsPerToken - TRANSCRIPTION_DELAY_SECONDS));
+      // Cache af en toe legen (niet midden in een teken), anders wordt decoderen steeds trager.
+      if (tokenCache.length > 64 && !text.endsWith("�")) {
+        tokenCache = [];
+        printedLength = 0;
+      }
+    }
+    end() {}
+  })();
+
+  await model.generate({
+    input_ids: firstInputs.input_ids,
+    input_features: inputFeatures(),
+    max_new_tokens: Math.ceil(SEGMENT_SECONDS / secondsPerToken) + 200,
+    streamer,
+  });
+  return nextStart;
+}
+
+async function runSession(current) {
+  try {
+    await load();
+    let segmentStart = 0;
+    while (!current.cancelled && segmentStart !== null) {
+      segmentStart = await runSegment(current, segmentStart);
+    }
+    if (!current.cancelled) post("done", { words: current.words, text: current.text });
+  } catch (error) {
+    if (!current.cancelled) post("session-error", { message: errorText(error) });
+  } finally {
+    if (session === current) session = null;
+  }
+}
+
+self.addEventListener("message", (event) => {
+  const message = event.data;
+  if (message.type === "load") {
+    load().catch(() => {});
+  } else if (message.type === "start") {
+    if (session) session.cancelled = true;
+    session = { buffer: new SampleBuffer(), words: [], text: "", atWordStart: true, ended: false, cancelled: false };
+    void runSession(session);
+  } else if (message.type === "audio") {
+    if (session && !session.ended) session.buffer.push(message.samples);
+  } else if (message.type === "end") {
+    if (session && !session.ended) {
+      session.buffer.push(new Float32Array(SAMPLE_RATE * END_PADDING_SECONDS));
+      session.ended = true;
+    }
+  } else if (message.type === "cancel") {
+    if (session) session.cancelled = true;
   }
 });
 `;
@@ -2776,6 +3886,8 @@ let activeJobId: string | undefined;
 let vozPromise: Promise<Voz> | undefined;
 let appBundle = "";
 let workerBundle = "";
+let topicWorkerBundle = "";
+let voxtralWorkerBundle = "";
 
 type JobStatus = {
   stage: "queued" | "loading_model" | "transcribing" | "complete" | "error";
@@ -2904,6 +4016,36 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
     return;
   }
 
+  if (request.method === "GET" && url.pathname === "/voxtral-worker.js") {
+    response.writeHead(200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(voxtralWorkerBundle);
+    return;
+  }
+
+  const transformersOrtMatch = request.method === "GET"
+    && url.pathname.match(/^\/transformers-ort\/(ort-wasm-[a-z0-9.-]+\.(?:mjs|wasm))$/i);
+  if (transformersOrtMatch) {
+    const fileName = transformersOrtMatch[1];
+    let content: Buffer;
+    try {
+      content = await readFile(join(transformersOrtDirectory, fileName));
+    } catch {
+      sendJson(response, 404, { error: "Bestand niet gevonden." });
+      return;
+    }
+    response.writeHead(200, {
+      "Content-Type": fileName.endsWith(".wasm") ? "application/wasm" : "text/javascript; charset=utf-8",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(content);
+    return;
+  }
+
   if (request.method === "GET" && url.pathname === "/transcriber-worker.js") {
     response.writeHead(200, {
       "Content-Type": "text/javascript; charset=utf-8",
@@ -2927,6 +4069,17 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
     return;
   }
 
+  // Steeds opnieuw van schijf lezen: zo zie je een aangepast onderwerpen.json na herladen van de pagina.
+  if (request.method === "GET" && url.pathname === "/onderwerpen.json") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(await readFile(topicsPath));
+    return;
+  }
+
   if (request.method === "GET" && url.pathname === "/RVB-logo.png") {
     const logo = await readFile(organizationLogoPath);
     response.writeHead(200, {
@@ -2946,6 +4099,37 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       "X-Content-Type-Options": "nosniff",
     });
     response.end(worker);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/topic-worker.js") {
+    response.writeHead(200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(topicWorkerBundle);
+    return;
+  }
+
+  // Lokaal embeddingmodel uit de map models/. Alleen bestanden binnen die map worden geserveerd.
+  if (request.method === "GET" && url.pathname.startsWith("/models/")) {
+    const filePath = resolve(modelsDirectory, "." + decodeURIComponent(url.pathname.slice("/models".length)));
+    if (!filePath.startsWith(modelsDirectory + sep)) {
+      response.writeHead(403).end();
+      return;
+    }
+    try {
+      const content = await readFile(filePath);
+      response.writeHead(200, {
+        "Content-Type": filePath.endsWith(".json") ? "application/json; charset=utf-8" : "application/octet-stream",
+        "Cache-Control": "no-cache",
+        "X-Content-Type-Options": "nosniff",
+      });
+      response.end(content);
+    } catch {
+      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Modelbestand niet gevonden: " + url.pathname);
+    }
     return;
   }
 
@@ -3120,16 +4304,21 @@ const browserBundleOptions = {
 
 // De worker is een module-worker (Who gebruikt top-level await). importScripts() wordt in de
 // worker zelf opgevangen; zie het begin van transcriberWorker.
-async function buildWorkerBundle(): Promise<string> {
+async function buildWorkerBundle(contents = transcriberWorker, sourcefile = "transcriber-worker.js"): Promise<string> {
   const result = await build({
     ...browserBundleOptions,
     stdin: {
-      contents: transcriberWorker,
+      contents,
       resolveDir: process.cwd(),
-      sourcefile: "transcriber-worker.js",
+      sourcefile,
       loader: "js",
     },
   });
+  return result.outputFiles[0].text;
+}
+
+async function buildTopicWorkerBundle(): Promise<string> {
+  const result = await build({ ...browserBundleOptions, entryPoints: [topicWorkerPath] });
   return result.outputFiles[0].text;
 }
 
@@ -3145,7 +4334,23 @@ async function buildPages(): Promise<void> {
   await writeFile(join(outputDirectory, "styles.css"), styles);
   await writeFile(join(outputDirectory, "app.js"), await buildBrowserBundle());
   await writeFile(join(outputDirectory, "transcriber-worker.js"), await buildWorkerBundle());
+  await writeFile(join(outputDirectory, "voxtral-worker.js"), await buildWorkerBundle(voxtralWorker, "voxtral-worker.js"));
+  const transformersOrtOutputDirectory = join(outputDirectory, "transformers-ort");
+  await mkdir(transformersOrtOutputDirectory, { recursive: true });
+  for (const fileName of await readdir(transformersOrtDirectory)) {
+    if (/^ort-wasm-.*\.(?:mjs|wasm)$/.test(fileName)) {
+      await copyFile(join(transformersOrtDirectory, fileName), join(transformersOrtOutputDirectory, fileName));
+    }
+  }
   await copyFile(organizationLogoPath, join(outputDirectory, "RVB-logo.png"));
+  await copyFile(topicsPath, join(outputDirectory, "onderwerpen.json"));
+  await writeFile(join(outputDirectory, "topic-worker.js"), await buildTopicWorkerBundle());
+  // Het model staat niet in git (te groot). Alleen meekopiëren als het lokaal aanwezig is.
+  try {
+    await cp(modelsDirectory, join(outputDirectory, "models"), { recursive: true });
+  } catch {
+    console.warn("Map models/ niet gevonden: onderwerpherkenning werkt niet in deze Pages-build.");
+  }
 
   const litertOutputDirectory = join(outputDirectory, "litert-wasm");
   await mkdir(litertOutputDirectory, { recursive: true });
@@ -3191,6 +4396,8 @@ async function main(): Promise<void> {
 
   appBundle = await buildBrowserBundle();
   workerBundle = await buildWorkerBundle();
+  topicWorkerBundle = await buildTopicWorkerBundle();
+  voxtralWorkerBundle = await buildWorkerBundle(voxtralWorker, "voxtral-worker.js");
   server.listen(port, host, () => {
     console.log(`Voz Transcriber staat klaar op http://${host}:${port}`);
   });
