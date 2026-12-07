@@ -5,8 +5,10 @@
 //
 // Berichten in:  { type: "init", subpoints: [{ examples: string[] }], device: "wasm" | "auto" }
 //                { type: "analyse", id, text }
+//                { type: "analyseMany", id, texts: string[] }
 // Berichten uit: { type: "status", stage: "loading" | "ready", device }
 //                { type: "scores", id, scores: number[] }   (één score per subpunt, zelfde volgorde)
+//                { type: "scores", id, scores: number[][] } (bij analyseMany: per tekst zo'n rij)
 //                { type: "error", id?, message }
 import { env, pipeline } from "@huggingface/transformers";
 
@@ -101,19 +103,43 @@ async function init(subpoints, preference) {
   }
 }
 
+// Per subpunt de hoogste overeenkomst met één van zijn voorbeeldzinnen.
+function scoresFor(vector) {
+  return exampleVectors.map((examples) => examples.reduce((best, example) => Math.max(best, dot(vector, example)), -1));
+}
+
 async function analyse(id, text) {
   try {
     const [windowVector] = await embed([text]);
-    // Per subpunt de hoogste overeenkomst met één van zijn voorbeeldzinnen.
-    const scores = exampleVectors.map((examples) => examples.reduce((best, example) => Math.max(best, dot(windowVector, example)), -1));
+    post("scores", { id, scores: scoresFor(windowVector) });
+  } catch (error) {
+    post("error", { id, message: errorText(error) });
+  }
+}
+
+// Meerdere teksten tegelijk (bijv. de alinea's van het meegestuurde document): per tekst een rij scores.
+async function analyseMany(id, texts) {
+  try {
+    const scores = [];
+    for (let start = 0; start < texts.length; start += 16) {
+      for (const vector of await embed(texts.slice(start, start + 16))) scores.push(scoresFor(vector));
+    }
     post("scores", { id, scores });
   } catch (error) {
     post("error", { id, message: errorText(error) });
   }
 }
 
+// Analyses één voor één uitvoeren, zodat de documentvergelijking en de live herkenning het model
+// nooit tegelijk gebruiken.
+let queue = Promise.resolve();
+function enqueue(task) {
+  queue = queue.then(task, task);
+}
+
 self.addEventListener("message", (event) => {
   const message = event.data;
   if (message.type === "init") void init(message.subpoints, message.device);
-  else if (message.type === "analyse") void analyse(message.id, message.text);
+  else if (message.type === "analyse") enqueue(() => analyse(message.id, message.text));
+  else if (message.type === "analyseMany") enqueue(() => analyseMany(message.id, message.texts));
 });

@@ -752,6 +752,8 @@ const styles = [
   .question-count { margin-left: auto; color: #535353; font-size: 11px; white-space: nowrap; }
   .question-sublist { display: grid; gap: 4px; margin: 0; padding: 2px 14px 10px 34px; font-size: 12px; line-height: 1.45; }
   .question-text { color: #111; }
+  .question-text.is-in-document { color: #6b6b6b; }
+  .question-doc-tag { display: inline-block; padding: 0 6px; border-radius: 3px 6px 6px 6px; color: #154273; background: #e3eef7; font-size: 10px; font-weight: 600; line-height: 1.6; white-space: nowrap; vertical-align: 1px; }
   .question-empty { color: #535353; font-size: 12px; }
 
   .transcript-panel { display: flex; grid-column: 2; grid-row: 1 / span 2; min-height: 0; flex-direction: column; padding: 15px 20px; contain: size; }
@@ -1101,6 +1103,7 @@ const browserApp = [
   "  documentReady.textContent = contextMarkdown\r",
   "    ? \"✓ Document toegevoegd en omgezet naar Markdown\"\r",
   "    : isConvertingDocument ? \"○ Document wordt omgezet naar Markdown...\" : \"○ Document niet toegevoegd (optioneel)\";\r",
+  "  updateDocumentCoverage();\r",
   "  microphoneReady.textContent = audioInputDevice.value\r",
   "    ? `✓ ${audioInputDevice.selectedOptions[0].textContent} geselecteerd`\r",
   "    : \"✓ Microfoon wordt gecontroleerd bij start\";\r",
@@ -1874,6 +1877,8 @@ function renderTopics() {
     meta.className = "topic-meta";
     meta.id = "topic-meta-" + index;
     const parts = [(autoState?.touchedCount ?? 0) + "/" + topic.subpoints.length + " subpunten geraakt"];
+    const inDocumentCount = topic.subpoints.filter((_subpoint, subIndex) => subpointInDocument(index, subIndex)).length;
+    if (inDocumentCount) parts.push(inDocumentCount + " in document");
     if (isManual) parts.push("handmatig ingesteld");
     if (state === "besproken" && discussedAt !== null) parts.push("besproken om " + formatTime(discussedAt));
     meta.textContent = parts.join(" · ");
@@ -1916,7 +1921,7 @@ function renderQuestions() {
     if (topicState(index) === "besproken") return;
     const touched = topicAutoStates[index]?.touchedSubpoints ?? [];
     topic.subpoints.forEach((subpoint, subIndex) => {
-      if (!touched[subIndex] && subpoint.followUp) openQuestions.push({ topic, subpoint });
+      if (!touched[subIndex] && subpoint.followUp) openQuestions.push({ topic, subpoint, coverage: documentCoverage?.[index]?.[subIndex] });
     });
   });
   if (!openQuestions.length) {
@@ -1929,11 +1934,14 @@ function renderQuestions() {
   // Per onderwerp één uitklapblok. Welke open staan wordt onthouden, want de lijst wordt
   // bij elke nieuwe analyse opnieuw opgebouwd.
   const groups = new Map();
-  openQuestions.forEach(({ topic, subpoint }) => {
+  openQuestions.forEach(({ topic, subpoint, coverage }) => {
     if (!groups.has(topic)) groups.set(topic, []);
-    groups.get(topic).push(subpoint.followUp);
+    groups.get(topic).push({ text: subpoint.followUp, coverage: coverage?.inDocument ? coverage : null });
   });
   groups.forEach((questions, topic) => {
+    // Vragen die het document al lijkt te beantwoorden onderaan: eerst wat echt nog open ligt.
+    questions.sort((a, b) => Number(Boolean(a.coverage)) - Number(Boolean(b.coverage)));
+    const inDocumentCount = questions.filter((question) => question.coverage).length;
     const item = document.createElement("li");
     item.className = "question-group";
     const details = document.createElement("details");
@@ -1947,14 +1955,22 @@ function renderQuestions() {
     title.textContent = topic.title;
     const count = document.createElement("span");
     count.className = "question-count";
-    count.textContent = questions.length + (questions.length === 1 ? " vraag" : " vragen");
+    count.textContent = questions.length + (questions.length === 1 ? " vraag" : " vragen") + (inDocumentCount ? " · " + inDocumentCount + " in document" : "");
     summary.append(title, count);
     const list = document.createElement("ul");
     list.className = "question-sublist";
-    questions.forEach((text) => {
+    questions.forEach(({ text, coverage }) => {
       const question = document.createElement("li");
-      question.className = "question-text";
+      question.className = "question-text" + (coverage ? " is-in-document" : "");
       question.textContent = text;
+      if (coverage) {
+        const tag = document.createElement("span");
+        tag.className = "question-doc-tag";
+        tag.textContent = "staat in document";
+        // Bij aanwijzen met de muis: de alinea waarop dit gebaseerd is, om het snel na te kunnen gaan.
+        question.title = "Uit het document: " + coverage.passage;
+        question.append(" ", tag);
+      }
       list.append(question);
     });
     details.append(summary, list);
@@ -2265,6 +2281,167 @@ async function analyseTopicWindow(text) {
     topicAnalyseWaiting.set(id, { resolve, reject });
     topicWorker.postMessage({ type: "analyse", id, text });
   });
+}
+
+async function analyseTopicTexts(texts) {
+  await topicModelReady;
+  return new Promise((resolve, reject) => {
+    const id = ++topicAnalyseId;
+    topicAnalyseWaiting.set(id, { resolve, reject });
+    topicWorker.postMessage({ type: "analyseMany", id, texts });
+  });
+}
+
+// --- Meegestuurd document vooraf vergelijken met de subpunten ---
+// Elke alinea van het document wordt vergeleken met de voorbeeldzinnen, net als een live venster.
+// Een subpunt dat er al in lijkt te staan krijgt de markering "staat in document". Dat is iets anders
+// dan "besproken": het telt niet mee voor de stand van het onderwerp of voor de download.
+// Met "var", omdat updateReadiness() deze functie al aanroept voordat dit deel van de code is uitgevoerd.
+var documentCoverage = null;   // per onderwerp per subpunt { inDocument, score, passage }, of null
+var documentCoverageFor = "";  // de documenttekst waarvoor de vergelijking loopt of klaar is
+var documentCoverageError = false;
+const DOCUMENT_MAX_PASSAGES = 400;
+const DOCUMENT_BATCH = 32;
+
+// Markdown opknippen in stukken van één alinea (lange alinea's per zin, tot ~60 woorden).
+// Kopjes en korte regels worden bij de volgende alinea gevoegd.
+function documentPassages(markdown) {
+  const passages = [];
+  let carry = "";
+  for (const block of markdown.split(/\n\s*\n/)) {
+    const cleaned = block
+      .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+      .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "")
+      .replace(/\|/g, " ")
+      .replace(/-{3,}/g, " ")
+      .replace(/[*_]+/g, "");
+    const text = (carry + " " + cleaned).replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const wordCount = text.split(" ").length;
+    if (wordCount < 6) {
+      carry = text;
+      continue;
+    }
+    if (wordCount <= 80) {
+      passages.push(text);
+      carry = "";
+      continue;
+    }
+    let current = "";
+    for (const piece of (carry + "\n" + cleaned).match(/[^.!?\n]+[.!?]*/g) ?? [text]) {
+      const sentence = piece.replace(/\s+/g, " ").trim();
+      if (!sentence) continue;
+      if (current && (current + " " + sentence).split(" ").length > 60) {
+        passages.push(current);
+        current = "";
+      }
+      current = current ? current + " " + sentence : sentence;
+    }
+    if (current) passages.push(current);
+    carry = "";
+  }
+  if (carry) passages.push(carry);
+  return passages;
+}
+
+function documentCoverageCount() {
+  if (!documentCoverage) return { found: 0, total: 0 };
+  const all = documentCoverage.flat();
+  return { found: all.filter((entry) => entry.inDocument).length, total: all.length };
+}
+
+function subpointInDocument(topicIndex, subIndex) {
+  return Boolean(documentCoverage?.[topicIndex]?.[subIndex]?.inDocument);
+}
+
+function showDocumentCoverageStatus() {
+  if (!contextMarkdown) return;
+  if (documentCoverageError) documentReady.textContent = "✓ Document toegevoegd (vergelijken met de onderwerpen lukte niet)";
+  else if (!documentCoverage) documentReady.textContent = "✓ Document toegevoegd · wordt vergeleken met de onderwerpen...";
+  else {
+    const { found, total } = documentCoverageCount();
+    documentReady.textContent = found
+      ? "✓ Document toegevoegd · " + found + " van " + total + " subpunten staan er al in"
+      : "✓ Document toegevoegd · nog geen subpunten in herkend";
+  }
+}
+
+// Wordt aangeroepen vanuit updateReadiness(), dus bij elke wijziging van het document.
+function updateDocumentCoverage() {
+  if (!contextMarkdown) {
+    if (documentCoverageFor) {
+      documentCoverageFor = "";
+      documentCoverage = null;
+      documentCoverageError = false;
+      if (sessionStarted) renderTopics();
+    }
+    return;
+  }
+  if (contextMarkdown !== documentCoverageFor) void runDocumentCoverage(contextMarkdown);
+  showDocumentCoverageStatus();
+}
+
+async function runDocumentCoverage(markdown) {
+  documentCoverageFor = markdown;
+  documentCoverage = null;
+  documentCoverageError = false;
+  try {
+    const topics = await sessionTopicsReady;
+    const passages = documentPassages(markdown);
+    if (passages.length > DOCUMENT_MAX_PASSAGES) console.warn("[onderwerpen] document is lang; alleen de eerste " + DOCUMENT_MAX_PASSAGES + " stukken worden vergeleken.");
+    const used = passages.slice(0, DOCUMENT_MAX_PASSAGES);
+    const base = topicSettings.documentDrempel ?? topicSettings.drempel ?? 0.85;
+    const margin = topicSettings.trefwoordMarge ?? 0.03;
+    // e5 geeft een alinea tegen bijna elk subpunt een hoge score (bij tests 0,82-0,87). Alleen de drempel
+    // is dus niet genoeg: het subpunt moet ook duidelijk boven het gemiddelde van die alinea uitsteken.
+    // Bij tests lagen echte treffers +0,047 tot +0,089 boven het gemiddelde, ruis tot ~+0,040.
+    const lift = topicSettings.documentMarge ?? 0.045;
+    const flat = topics.flatMap((topic) => topic.subpoints.map((subpoint) => ({
+      keywords: subpoint.keywords.map((pattern) => {
+        try {
+          return new RegExp(pattern, "iu");
+        } catch {
+          return null;
+        }
+      }).filter(Boolean),
+      best: { value: -Infinity, score: -1, above: 0, passage: "" },
+    })));
+    for (let start = 0; start < used.length; start += DOCUMENT_BATCH) {
+      const part = used.slice(start, start + DOCUMENT_BATCH);
+      const scores = await analyseTopicTexts(part);
+      if (documentCoverageFor !== markdown) return; // intussen een ander document gekozen
+      scores.forEach((row, passageIndex) => {
+        const mean = row.reduce((sum, score) => sum + score, 0) / row.length;
+        row.forEach((score, index) => {
+          const entry = flat[index];
+          // Zelfde regel als live: een trefwoord in de alinea verlaagt de drempel iets.
+          const threshold = base - (entry.keywords.some((pattern) => pattern.test(part[passageIndex])) ? margin : 0);
+          // value >= 0 betekent: boven de drempel én duidelijk boven het gemiddelde van de alinea.
+          const value = Math.min(score - threshold, score - mean - lift);
+          if (value > entry.best.value) entry.best = { value, score, above: score - mean, passage: part[passageIndex] };
+        });
+      });
+    }
+    let offset = 0;
+    documentCoverage = topics.map((topic) => topic.subpoints.map(() => {
+      const { best } = flat[offset++];
+      return { inDocument: best.value >= 0, score: best.score, above: best.above, passage: best.passage };
+    }));
+    if (topicDebug) {
+      console.groupCollapsed("[onderwerpen] document vergeleken · " + used.length + " stukken");
+      console.table(topics.flatMap((topic, topicIndex) => topic.subpoints.map((subpoint, subIndex) => {
+        const entry = documentCoverage[topicIndex][subIndex];
+        return { subpunt: topic.title + " › " + subpoint.title, score: Number(entry.score.toFixed(3)), bovenGemiddelde: Number(entry.above.toFixed(3)), inDocument: entry.inDocument ? "✓" : "", alinea: entry.passage.slice(0, 120) };
+      })).sort((a, b) => b.bovenGemiddelde - a.bovenGemiddelde));
+      console.groupEnd();
+    }
+  } catch (error) {
+    if (documentCoverageFor !== markdown) return;
+    console.warn("[onderwerpen] document vergelijken mislukt:", error);
+    documentCoverageError = true;
+  }
+  showDocumentCoverageStatus();
+  if (sessionStarted) renderTopics();
 }
 
 function topicState(index) {

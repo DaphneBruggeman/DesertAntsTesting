@@ -100,6 +100,22 @@ Ontbreekt het model, dan werkt de rest van de app gewoon; het startscherm meldt 
 4. Een subpunt is **geraakt** als het in minstens `minVensters` vensters boven de `drempel` scoorde. Staat er een trefwoord (regex) in het venster, dan ligt de drempel voor dat subpunt `trefwoordMarge` lager.
 5. Een onderwerp is **aangeraakt** bij één geraakt subpunt en **besproken** vanaf `besprokenFractie` (2/3) van de subpunten. Een handmatig gekozen stand blijft staan totdat je zelf weer *Automatisch* kiest. Het moment waarop een onderwerp besproken werd, bepaalt (net als voorheen het vinkje) hoe de download in gesprekken wordt verdeeld.
 
+### Meegestuurd document
+
+Stuur je bij stap 2 een document mee, dan wordt het vóór de workshop vergeleken met de subpunten. Ook dit gebeurt lokaal, met hetzelfde model.
+
+1. Het document wordt opgeknipt in alinea's. Kopjes worden bij de alinea eronder gevoegd, en lange alinea's worden per zin gebundeld tot ~60 woorden. Er worden maximaal 400 stukken vergeleken.
+2. Elk stuk wordt vergeleken met de voorbeeldzinnen. Een subpunt **staat in document** als één stuk aan twee eisen voldoet:
+   * het scoort boven de drempel;
+   * het steekt minstens `documentMarge` boven het gemiddelde van dat stuk uit.
+
+   De tweede eis is nodig, omdat e5 een alinea tegen bijna elk subpunt hoog scoort.
+3. Het resultaat zie je op twee plekken:
+   * **Bij "Klaar om te starten?":** bijvoorbeeld "3 van 100 subpunten staan er al in".
+   * **Op het workshopscherm:** per onderwerp ("1 in document"), en bij de vervolgvragen. Daar staan de vragen met het label *staat in document* onderaan hun groep. Wijs je zo'n vraag met de muis aan, dan zie je de alinea waarop het gebaseerd is.
+
+"Staat in document" is iets anders dan *besproken*. Het telt niet mee voor de stand van een onderwerp en ook niet voor de download. Met `?debug=1` zie je in de console een tabel met per subpunt de score, hoeveel die boven het gemiddelde uitsteekt en de beste alinea.
+
 ### Instellingen in `onderwerpen.json`
 
 | Instelling | Standaard | Betekenis |
@@ -111,6 +127,8 @@ Ontbreekt het model, dan werkt de rest van de app gewoon; het startscherm meldt 
 | `besprokenFractie` | `0.666` | Deel van de subpunten dat geraakt moet zijn (0,666 in plaats van 0,667, anders telt 2 van 3 niet). |
 | `vensterSeconden` | `30` | Lengte van het glijdende venster. |
 | `analyseIntervalSeconden` | `5` | Minimale tijd tussen twee analyses. |
+| `documentDrempel` | gelijk aan `drempel` | Optioneel. Drempel voor de vergelijking met het meegestuurde document. |
+| `documentMarge` | `0.045` | Optioneel. Hoeveel een subpunt boven het gemiddelde van een alinea moet uitsteken om als "staat in document" te tellen. Lager = meer markeringen, ook meer onterechte. |
 | `liveFragmentSeconden` | `15` | Hoeveel nieuwe audio er minstens moet zijn voordat Voz een live fragment transcribeert (alleen als Voxtral niet draait). |
 
 ### Kalibreren en testen
