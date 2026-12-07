@@ -26,6 +26,21 @@ jobs:
           cache: npm
       - uses: actions/configure-pages@v5
       - run: npm ci
+      # Het embeddingmodel voor de onderwerpherkenning staat niet in Git (te groot).
+      # Het wordt hier eenmalig van Hugging Face gehaald en daarna uit de cache gebruikt.
+      # Het komt naast de app op GitHub Pages; de browser laadt het daarvandaan, nooit van Hugging Face.
+      - uses: actions/cache@v4
+        id: model-cache
+        with:
+          path: models
+          key: model-multilingual-e5-small-q8-v1
+      - if: steps.model-cache.outputs.cache-hit != 'true'
+        run: |
+          d=models/Xenova/multilingual-e5-small
+          mkdir -p "$d/onnx"
+          for f in config.json tokenizer.json tokenizer_config.json special_tokens_map.json onnx/model_quantized.onnx; do
+            curl -L --fail --retry 3 -o "$d/$f" "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/$f"
+          done
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v3
         with:
